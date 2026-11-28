@@ -19,3 +19,9 @@ Actualizado: 28-nov-2026.
 - Procedimiento para piezas nuevas y renovación del token: `docs/instagram-publicacion.md`, sección 0.
 - Enlaces de imágenes de Moda válidos hasta el 28-nov-2027.
 - Sin promoción ni gasto en anuncios.
+
+## WhatsApp: webhook y agente IA (PR #6, 28-nov-2026)
+- Hecho: código en `agente/` (verificación de Meta, firma, consentimiento, respuesta con Claude, derivación a persona, borrado) con 14 pruebas automáticas. Detalle, privacidad y opciones de hosting en `docs/agente-whatsapp.md`. Excepción aprobada por Nicole: el agente puede recibir datos de salud mínimos por WhatsApp, con aviso y consentimiento.
+- Falta (Nicole): elegir hosting (Railway ~US$5/mes, Render ~US$7/mes o Fly.io ~US$2–5/mes) y aprobar el despliegue; token permanente de usuario del sistema y clave de la API de Claude como variables de entorno del hosting; número real y verificación del negocio; revisión de abogado del aviso de privacidad (`agente/textos.js`).
+- No probado contra Meta ni Claude reales (el entorno cloud bloquea graph.facebook.com). Nada desplegado ni gasto.
+- Nota: el hosting del agente podría servir también para el ejecutor de Instagram (hoy en GitHub Actions); decisión pendiente.
