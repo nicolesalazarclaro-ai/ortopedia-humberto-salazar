@@ -18,8 +18,13 @@ export function crearWhatsApp(cfg, fetchFn = fetch) {
       // y los códigos de error que devuelve Meta (tipo, código, subcódigo, traza), que no incluyen datos del cliente.
       let detalle = '';
       try {
-        const e = (await r.json()).error || {};
-        detalle = ` (tipo ${e.type}, código ${e.code}, subcódigo ${e.error_subcode ?? '-'}, traza ${e.fbtrace_id ?? '-'}, detalle: ${String(e.message || '').slice(0, 160)})`;
+        const texto = await r.text();
+        try {
+          const e = JSON.parse(texto).error || {};
+          detalle = ` (tipo ${e.type}, código ${e.code}, subcódigo ${e.error_subcode ?? '-'}, traza ${e.fbtrace_id ?? '-'}, detalle: ${String(e.message || '').slice(0, 160)})`;
+        } catch {
+          detalle = ` (respuesta no JSON: ${texto.slice(0, 120).replace(/\s+/g, ' ')})`;
+        }
       } catch { /* sin cuerpo legible */ }
       throw new Error(`WhatsApp respondió ${r.status}${detalle}`);
     }
