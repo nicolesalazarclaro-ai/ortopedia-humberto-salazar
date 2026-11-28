@@ -14,8 +14,14 @@ export function crearWhatsApp(cfg, fetchFn = fetch) {
       body: JSON.stringify({ messaging_product: 'whatsapp', ...cuerpo }),
     });
     if (!r.ok) {
-      // No se registra el cuerpo (puede contener datos del cliente), solo el código.
-      throw new Error(`WhatsApp respondió ${r.status}`);
+      // No se registra el cuerpo del mensaje (puede contener datos del cliente). Solo el código HTTP
+      // y los códigos de error que devuelve Meta (tipo, código, subcódigo, traza), que no incluyen datos del cliente.
+      let detalle = '';
+      try {
+        const e = (await r.json()).error || {};
+        detalle = ` (tipo ${e.type}, código ${e.code}, subcódigo ${e.error_subcode ?? '-'}, traza ${e.fbtrace_id ?? '-'}, detalle: ${String(e.message || '').slice(0, 160)})`;
+      } catch { /* sin cuerpo legible */ }
+      throw new Error(`WhatsApp respondió ${r.status}${detalle}`);
     }
     return r.json();
   }

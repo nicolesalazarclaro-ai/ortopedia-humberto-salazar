@@ -128,6 +128,11 @@ export function crearAgente({ cfg, almacen, wa, claude, log = console.log }) {
     if (payload?.object !== 'whatsapp_business_account') return;
     for (const entrada of payload.entry || []) {
       for (const cambio of entrada.changes || []) {
+        // Resumen sin datos personales: permite saber si Meta envió mensajes, estados o pruebas.
+        const v = cambio.value || {};
+        log(`evento recibido: campo=${cambio.field} mensajes=${(v.messages || []).length} estados=${(v.statuses || []).length} ` +
+          `tipos=${(v.messages || []).map((x) => x.type).join(',') || '-'} cuenta=${entrada.id} ` +
+          `número_receptor=${v.metadata?.phone_number_id ?? '-'} coincide_con_configurado=${v.metadata?.phone_number_id === cfg.phoneNumberId}`);
         for (const m of cambio.value?.messages || []) await procesarMensaje(m);
       }
     }
