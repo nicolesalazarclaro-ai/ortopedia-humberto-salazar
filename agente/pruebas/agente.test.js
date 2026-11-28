@@ -157,6 +157,13 @@ test('cliente de Claude: lee texto y herramienta de derivación', async () => {
   assert.equal(r.texto, 'Hola'); assert.equal(r.derivar.motivo, 'otro');
 });
 
+test('las claves pegadas con espacios, saltos de línea o comillas se limpian', () => {
+  const c = cargarConfig({ META_APP_SECRET: '  "abc123"\n', WHATSAPP_TOKEN: 'tok\n', ANTHROPIC_API_KEY: ' k ' });
+  assert.equal(c.appSecret, 'abc123');
+  assert.equal(c.tokenWhatsApp, 'tok');
+  assert.equal(c.anthropicKey, 'k');
+});
+
 test('validarConfig exige variables en producción', () => {
   assert.throws(() => validarConfig(cargarConfig({}), true), /WHATSAPP_VERIFY_TOKEN/);
   assert.deepEqual(validarConfig(cargarConfig({ SIMULACION: '1', WHATSAPP_VERIFY_TOKEN: 'a', META_APP_SECRET: 'b' }), true), []);

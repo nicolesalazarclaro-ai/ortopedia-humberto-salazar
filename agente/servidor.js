@@ -51,7 +51,11 @@ export function crearServidor({ cfg, agente }) {
     if (req.method === 'POST') {
       let cuerpo;
       try { cuerpo = await leerCuerpo(req); } catch { return responder(413); }
-      if (!firmaValida(cuerpo, req.headers['x-hub-signature-256'], cfg.appSecret)) return responder(401);
+      if (!firmaValida(cuerpo, req.headers['x-hub-signature-256'], cfg.appSecret)) {
+        // Solo la longitud de la clave (una clave de app de Meta tiene 32 caracteres): nunca su contenido.
+        console.log(`firma inválida: la clave configurada tiene ${cfg.appSecret.length} caracteres (se esperan 32)`);
+        return responder(401);
+      }
       let payload;
       try { payload = JSON.parse(cuerpo.toString('utf8')); } catch { return responder(400); }
       responder(200); // Meta exige respuesta rápida; el procesamiento sigue en segundo plano
