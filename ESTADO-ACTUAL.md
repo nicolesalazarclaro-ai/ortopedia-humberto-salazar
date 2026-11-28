@@ -1,19 +1,27 @@
-# Estado actual (actualizado 28-nov-2026)
+# Estado actual
 
-## Hecho
-- Landing V5.1 aprobada, sin publicar (ver README y docs/pendientes.md).
-- Meta: portafolio, página, Instagram, píxel, cuenta publicitaria y app "Ortopedia HS Mensajes" conectados.
-- WhatsApp Cloud API con número de prueba +1 (555) 157-7562 (Phone Number ID 1379790768560621), destinatario de prueba: celular de Nicole.
-- **Código del webhook y agente WhatsApp** en `agente/` (rama `claude/project-thread-inxv8p`, PR abierto): verificación de Meta, firma, consentimiento, respuesta con Claude, derivación a persona, borrado. 14 pruebas automáticas pasan. Detalle y opciones de hosting en `docs/agente-whatsapp.md`.
+Actualizado: 28-nov-2026.
 
-## Pendiente (requiere a Nicole)
-1. Aprobar el PR y elegir hosting (A Railway, B Render o C Fly.io; ver docs/agente-whatsapp.md).
-2. Token permanente de usuario del sistema y clave de la API de Claude, solo como variables de entorno del hosting.
-3. Probar el agente contra Meta desde un servidor con salida a internet (el entorno en la nube bloquea graph.facebook.com).
-4. Número real del negocio; verificación del negocio en Meta.
-5. Revisión de abogado del aviso de privacidad (`agente/textos.js`) y aprobación expresa antes de usar el número real.
-6. Decidir qué hacer con la cuenta publicitaria antigua de Smartgo.
-7. Datos del negocio que faltan para el agente: horarios y dirección (hoy el agente deriva esas preguntas a una persona).
+## Instagram: publicación programada
+- Hecho: módulo `instagram/` (cola con hora de Chile, validación de reglas de contenido, aprobación sellada de Nicole, creación de contenedor y publicación por Graph API, modo ensayo) con pruebas. Guía en `docs/instagram-publicacion.md`.
+- Falta (Nicole): agregar el producto Instagram a la app, aceptar permisos, crear el token del usuario del sistema y guardarlo como variable de entorno, entregar fotos reales en JPEG y decidir dónde se alojan.
+- Falta (decisión): dónde corre el ejecutor, porque el entorno cloud no llega a graph.facebook.com.
+- Nada se ha publicado ni se ha llamado a Meta.
+- Borradores listos en `instagram/cola.json` (4 piezas, estado `borrador`), pendientes de tu aprobación, de fotos reales y de fecha. No incluyen número de WhatsApp (falta confirmarlo).
+- Captions persuasivos listos como borrador, con fechas propuestas (hora de Chile): sáb 28-nov 12:30, dom 29-nov 20:00, lun 30-nov 12:30, mar 1-dic 20:00. Ninguno está aprobado. Los diseños los rehace otro hilo con Moda.
+- 28-nov: Nicole aprobó los 4 textos y las fechas; quedan en estado `aprobada` en `instagram/cola.json`. Aún no se publicó nada: faltan el producto Instagram en la app (no aparece en los casos de uso), los permisos, el token, los JPEG finales en URL pública y un lugar donde corra el ejecutor.
+- Ejecutor: workflow `.github/workflows/instagram.yml` (cada 15 minutos; solo corre programado una vez fusionado en main). El registro de publicadas va en la rama `registro-publicaciones`, no en main. Faltan los secretos `IG_ACCESS_TOKEN` e `IG_USER_ID`, que los pega Nicole directamente en GitHub.
+- Las imágenes se sirven desde los enlaces públicos firmados de Moda (CDN), sin repositorio aparte. Meta descarga la imagen desde esa URL al publicar.
 
-## Reglas vigentes
-Ver CLAUDE.md. Cambio decidido por Nicole el 28-nov: el agente sí puede recibir datos de salud mínimos por WhatsApp (su negocio es de salud), con aviso, consentimiento y registro mínimo; la Ley 21.719 sigue aplicando.
+## Instagram: estado al 28-nov-2026 (03:57)
+- Publicada: pieza 1 (03:56, id de publicación 18049583180837068).
+- Programadas y aprobadas por Nicole: pieza 2 dom 29-nov 20:00, pieza 3 lun 30-nov 12:30, pieza 4 mar 1-dic 20:00 (hora de Chile). El workflow corre cada 15 minutos.
+- Procedimiento para piezas nuevas y renovación del token: `docs/instagram-publicacion.md`, sección 0.
+- Enlaces de imágenes de Moda válidos hasta el 28-nov-2027.
+- Sin promoción ni gasto en anuncios.
+
+## WhatsApp: webhook y agente IA (PR #6, 28-nov-2026)
+- Hecho: código en `agente/` (verificación de Meta, firma, consentimiento, respuesta con Claude, derivación a persona, borrado) con 14 pruebas automáticas. Detalle, privacidad y opciones de hosting en `docs/agente-whatsapp.md`. Excepción aprobada por Nicole: el agente puede recibir datos de salud mínimos por WhatsApp, con aviso y consentimiento.
+- Falta (Nicole): elegir hosting (Railway ~US$5/mes, Render ~US$7/mes o Fly.io ~US$2–5/mes) y aprobar el despliegue; token permanente de usuario del sistema y clave de la API de Claude como variables de entorno del hosting; número real y verificación del negocio; revisión de abogado del aviso de privacidad (`agente/textos.js`).
+- No probado contra Meta ni Claude reales (el entorno cloud bloquea graph.facebook.com). Nada desplegado ni gasto.
+- Nota: el hosting del agente podría servir también para el ejecutor de Instagram (hoy en GitHub Actions); decisión pendiente.
