@@ -142,6 +142,9 @@ test('servidor: verificación de Meta, firma y recepción', async () => {
     await new Promise((x) => setTimeout(x, 20));
     assert.equal(recibidos.length, 1);
     assert.equal((await fetch(`${base}/salud`)).status, 200);
+    const priv = await fetch(`${base}/privacidad`);
+    assert.equal(priv.status, 200);
+    assert.match(await priv.text(), /Política de privacidad/);
   } finally { srv.close(); }
 });
 

@@ -1,5 +1,6 @@
 // Servidor webhook de WhatsApp. Solo usa módulos de Node (sin dependencias).
 import http from 'node:http';
+import { readFileSync } from 'node:fs';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { cargarConfig, validarConfig } from './config.js';
 import { crearAlmacen } from './almacen.js';
@@ -8,6 +9,7 @@ import { crearClaude } from './claude.js';
 import { crearAgente } from './conversacion.js';
 
 const MAX_CUERPO = 256 * 1024;
+const PRIVACIDAD = readFileSync(new URL('./privacidad.html', import.meta.url));
 
 export function firmaValida(cuerpoCrudo, cabecera, appSecret) {
   if (!cabecera || !appSecret || !cabecera.startsWith('sha256=')) return false;
@@ -38,6 +40,12 @@ export function crearServidor({ cfg, agente }) {
     const responder = (codigo, texto = '') => { res.writeHead(codigo, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end(texto); };
 
     if (req.method === 'GET' && url.pathname === '/salud') return responder(200, 'ok');
+
+    // Política de privacidad pública (la exige Meta para publicar la app)
+    if (req.method === 'GET' && url.pathname === '/privacidad') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(PRIVACIDAD);
+    }
 
     if (url.pathname !== '/webhook') return responder(404);
 
