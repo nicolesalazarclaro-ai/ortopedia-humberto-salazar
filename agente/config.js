@@ -1,18 +1,21 @@
 // Toda la configuración viene de variables de entorno. Nunca se guardan claves en archivos.
 const PRODUCCION = process.env.NODE_ENV === 'production';
 
+// Quita espacios, saltos de línea y comillas que se cuelan al pegar una clave en el hosting.
+export const limpiar = (v) => (v || '').trim().replace(/^["']|["']$/g, '').trim();
+
 export function cargarConfig(env = process.env) {
   const cfg = {
     puerto: Number(env.PORT || 3000),
     // Meta / WhatsApp Cloud API
-    tokenVerificacion: env.WHATSAPP_VERIFY_TOKEN || '',
-    appSecret: env.META_APP_SECRET || '',
-    tokenWhatsApp: env.WHATSAPP_TOKEN || '',
+    tokenVerificacion: limpiar(env.WHATSAPP_VERIFY_TOKEN),
+    appSecret: limpiar(env.META_APP_SECRET),
+    tokenWhatsApp: limpiar(env.WHATSAPP_TOKEN),
     phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID || '',
     graphVersion: env.GRAPH_VERSION || 'v22.0',
     graphBase: env.GRAPH_BASE || 'https://graph.facebook.com',
     // Claude
-    anthropicKey: env.ANTHROPIC_API_KEY || '',
+    anthropicKey: limpiar(env.ANTHROPIC_API_KEY),
     modelo: env.CLAUDE_MODEL || 'claude-haiku-5-5',
     anthropicBase: env.ANTHROPIC_BASE || 'https://api.anthropic.com',
     // Derivación: número de la persona que atiende (formato 569XXXXXXXX). Opcional.
