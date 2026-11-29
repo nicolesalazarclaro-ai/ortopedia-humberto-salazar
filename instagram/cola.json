@@ -27,7 +27,7 @@
     },
     {
       "id": "borrador-002-corse",
-      "estado": "borrador",
+      "estado": "aprobada",
       "tipo": "IMAGEN",
       "gancho": "Tu espalda no es una talla estándar. Entonces, ¿por qué tu corsé sí?",
       "titulo": "Corsés ortopédicos a medida",
@@ -39,16 +39,15 @@
         "HechoAMedida"
       ],
       "imagenes": [
-        "https://assets-cdn.moda.app/mcp-exports/009a88e7-58d0-45f5-97ff-515194e3bf1a/vcrdt-2f78032bc07827ee93afe83e773b2da5/jpeg-r1-f0-w1-p2.jpeg?Expires=1827384505&KeyName=mpwa&Signature=lDXxngmONQignJsDe26uaABSqIM"
+        "https://export-download.canva.com/fv6Wo/DAHcL6fv6Wo/-1/0/0001-3999720206639594883.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAQYCGKMUH7IWBH45X%2F20261129%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261129T170535Z&X-Amz-Expires=21883&X-Amz-Signature=e3dbbbc82daab95a6c917b8109371baf163883a02e5cb515656b157b35804cd2&X-Amz-SignedHeaders=host%3Bx-amz-expected-bucket-owner&response-expires=Sun%2C%2029%20Nov%202026%2023%3A10%3A18%20GMT"
       ],
       "imagen_real": false,
       "imagen_ilustrativa": true,
       "idea_visual": "Foto real de un corsé terminado sobre fondo neutro, sin rostro de pacientes.",
       "fecha_programada": "2026-11-29 20:00",
       "aprobada_por": "Nicole",
-      "aprobada_en": "2026-11-28 03:16",
-      "aprobada_texto": "Tu espalda no es una talla estándar. Entonces, ¿por qué tu corsé sí?\n\nCorsés ortopédicos a medida\n\nUn corsé se usa muchas horas. Si no se adapta a tu cuerpo, puede apretar, moverse o resultar incómodo, y terminas sin usarlo.\n\nLa medida personalizada importa porque el apoyo y la comodidad dependen de cómo calza en ti.\n\nLo fabricamos a medida, siguiendo la indicación de tu médico, kinesiólogo o traumatólogo, con + de 40 años de experiencia en el taller.\n\n👉 Escríbenos por WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.\n\nEsta publicación es informativa y no reemplaza la evaluación de un profesional de la salud.\n\n#CorsesOrtopedicos #Postura #OrtopediaChile #HechoAMedida",
-      "nota": "En pausa: la imagen trae marca de agua de Moda. Reaprobar con imagen limpia y la misma fecha."
+      "aprobada_en": "2026-11-29 19:05",
+      "aprobada_texto": "Tu espalda no es una talla estándar. Entonces, ¿por qué tu corsé sí?\n\nCorsés ortopédicos a medida\n\nUn corsé se usa muchas horas. Si no se adapta a tu cuerpo, puede apretar, moverse o resultar incómodo, y terminas sin usarlo.\n\nLa medida personalizada importa porque el apoyo y la comodidad dependen de cómo calza en ti.\n\nLo fabricamos a medida, siguiendo la indicación de tu médico, kinesiólogo o traumatólogo, con + de 40 años de experiencia en el taller.\n\n👉 Escríbenos por WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.\n\nEsta publicación es informativa y no reemplaza la evaluación de un profesional de la salud.\n\n#CorsesOrtopedicos #Postura #OrtopediaChile #HechoAMedida"
     },
     {
       "id": "borrador-003-plantillas",
