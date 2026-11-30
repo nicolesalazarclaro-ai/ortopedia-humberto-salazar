@@ -10,12 +10,26 @@ const NO = new Set(['no', 'no acepto', 'no gracias', 'rechazo']);
 const PERSONA = /\b(persona|humano|asesor|asesora|ejecutivo|ejecutiva|alguien del equipo)\b/;
 const BORRAR = /\b(borrar|eliminar|elimina|borra)\b/;
 
+const MAX_MENSAJES_REGISTRADOS = 400;
+
+// Registra un mensaje en la transcripción que ve el panel (solo desde que el cliente aceptó el aviso).
+export function registrar(c, de, texto, ahora = Date.now()) {
+  c.mensajes = c.mensajes || [];
+  c.mensajes.push({ de, texto: String(texto).slice(0, 4000), ts: ahora });
+  while (c.mensajes.length > MAX_MENSAJES_REGISTRADOS) c.mensajes.shift();
+}
+
 export function crearAgente({ cfg, almacen, wa, claude, log = console.log }) {
   const sal = cfg.appSecret; // sal para el hash; evita relacionar el hash con el número sin el secreto
 
   async function derivar(numero, id, c, info) {
     c.estado = 'derivado';
-    c.historial = []; // ya no se necesita el detalle de la conversación en el agente
+    c.historial = []; // Claude ya no necesita el contexto; la transcripción queda para el panel
+    c.noLeido = true; // alerta visible en el panel
+    c.motivo = info.motivo;
+    c.resumen = info.resumen;
+    c.derivadaEn = Date.now();
+    c.numero = numero;
     if (cfg.numeroEquipo) {
       const nota =
         `Nueva consulta de WhatsApp (${info.motivo}).\nCliente: https://wa.me/${numero}\nResumen: ${info.resumen}`;
@@ -42,9 +56,14 @@ export function crearAgente({ cfg, almacen, wa, claude, log = console.log }) {
 
     const c = almacen.obtener(id);
 
+    c.numero = numero;
+
     if (c.estado === 'derivado') {
+      registrar(c, 'cliente', texto);
+      c.noLeido = true; // el cliente escribió: vuelve a destacarse en el panel
       if (!c.avisado) {
         c.avisado = true;
+        registrar(c, 'agente', TEXTOS.yaDerivado);
         await wa.enviarTexto(numero, TEXTOS.yaDerivado);
       }
       return;
@@ -63,6 +82,7 @@ export function crearAgente({ cfg, almacen, wa, claude, log = console.log }) {
       }
       if (SI.has(t)) {
         c.estado = 'activo';
+        registrar(c, 'agente', TEXTOS.consentimientoOk);
         return wa.enviarTexto(numero, TEXTOS.consentimientoOk);
       }
       if (NO.has(t)) {
@@ -73,12 +93,15 @@ export function crearAgente({ cfg, almacen, wa, claude, log = console.log }) {
     }
 
     // Estado activo
+    registrar(c, 'cliente', texto);
     if (almacen.limitado(id, cfg.maxMensajesPorHora)) {
       await derivar(numero, id, c, { motivo: 'otro', resumen: 'Superó el límite de mensajes por hora.' });
+      registrar(c, 'agente', TEXTOS.limite);
       return wa.enviarTexto(numero, TEXTOS.limite);
     }
     if (PERSONA.test(t) && t.split(' ').length <= 8) {
       await derivar(numero, id, c, { motivo: 'pide_persona', resumen: resumirHistorial(c) });
+      registrar(c, 'agente', TEXTOS.derivado);
       return wa.enviarTexto(numero, TEXTOS.derivado);
     }
 
@@ -87,6 +110,7 @@ export function crearAgente({ cfg, almacen, wa, claude, log = console.log }) {
     const r = await claude.responder(c.historial);
     if (r.texto) {
       c.historial.push({ role: 'assistant', content: r.texto });
+      registrar(c, 'agente', r.texto);
       await wa.enviarTexto(numero, r.texto);
     } else if (!r.derivar) {
       // Respuesta vacía: se deriva en vez de dejar al cliente sin respuesta.
@@ -94,6 +118,7 @@ export function crearAgente({ cfg, almacen, wa, claude, log = console.log }) {
     }
     if (r.derivar) {
       await derivar(numero, id, c, r.derivar);
+      registrar(c, 'agente', TEXTOS.derivado);
       await wa.enviarTexto(numero, TEXTOS.derivado);
     }
   }
@@ -108,7 +133,10 @@ export function crearAgente({ cfg, almacen, wa, claude, log = console.log }) {
         const id = hashCliente(numero, sal);
         const c = almacen.obtener(id);
         if (c.estado === 'activo' || c.estado === 'derivado') {
+          registrar(c, 'cliente', `[mensaje de tipo "${m.type}": ábrelo en la app de WhatsApp si es necesario]`);
+          c.noLeido = true;
           if (c.estado === 'activo') await derivar(numero, id, c, { motivo: 'otro', resumen: `Envió un mensaje de tipo "${m.type}" (no procesado por el agente).` });
+          registrar(c, 'agente', TEXTOS.noTexto);
           return wa.enviarTexto(numero, TEXTOS.noTexto);
         }
         return procesarTexto(numero, ''); // antes de aceptar: se trata como mensaje vacío (aviso o recordatorio)
@@ -119,6 +147,8 @@ export function crearAgente({ cfg, almacen, wa, claude, log = console.log }) {
       try {
         await wa.enviarTexto(numero, TEXTOS.falla);
       } catch { /* sin más opciones */ }
+    } finally {
+      almacen.guardar();
     }
   }
 

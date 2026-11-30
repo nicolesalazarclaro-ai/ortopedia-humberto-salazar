@@ -171,3 +171,117 @@ test('validarConfig exige variables en producción', () => {
   assert.throws(() => validarConfig(cargarConfig({}), true), /WHATSAPP_VERIFY_TOKEN/);
   assert.deepEqual(validarConfig(cargarConfig({ SIMULACION: '1', WHATSAPP_VERIFY_TOKEN: 'a', META_APP_SECRET: 'b' }), true), []);
 });
+
+// ---- Persistencia cifrada y panel del equipo ----
+import { mkdtempSync, readFileSync as leer } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { cifrar, descifrar, claveValida } from '../persistencia.js';
+import { crearPanel } from '../panel.js';
+
+const CLAVE = 'a'.repeat(64);
+
+test('cifrado: ida y vuelta, y la clave equivocada falla', () => {
+  assert.equal(claveValida(CLAVE), true);
+  assert.equal(claveValida('corta'), false);
+  const t = cifrar({ hola: 'mundo' }, CLAVE);
+  assert.ok(!t.includes('mundo'));
+  assert.deepEqual(descifrar(t, CLAVE), { hola: 'mundo' });
+  assert.throws(() => descifrar(t, 'b'.repeat(64)));
+});
+
+test('almacén persistente: sobrevive a un reinicio, no deja texto plano y expira a los 30 días', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'alm-'));
+  const archivo = join(dir, 'c.json');
+  let t = 1_000_000;
+  const a1 = crearAlmacen({ archivo, clave: CLAVE, ahora: () => t, log: () => {} });
+  const c = a1.obtener('abc'); c.estado = 'derivado'; c.numero = '56912345678'; c.mensajes = [{ de: 'cliente', texto: 'tengo escoliosis', ts: t }];
+  a1.vaciar();
+  const crudo = leer(archivo, 'utf8');
+  assert.ok(!crudo.includes('escoliosis') && !crudo.includes('56912345678'));
+  const a2 = crearAlmacen({ archivo, clave: CLAVE, ahora: () => t, log: () => {} });
+  assert.equal(a2.buscar('abc').mensajes[0].texto, 'tengo escoliosis');
+  t += 29 * 24 * 3600 * 1000;
+  assert.ok(a2.buscar('abc'));
+  t += 2 * 24 * 3600 * 1000;
+  assert.equal(a2.buscar('abc'), null);
+  assert.throws(() => crearAlmacen({ archivo, clave: 'b'.repeat(64), log: () => {} }));
+});
+
+test('la conversación registra mensajes y deriva con alerta', async () => {
+  const { msg, almacen } = montar([{ texto: 'Gracias.', derivar: { motivo: 'cotizacion_lista', resumen: 'Corsé, adulto' } }]);
+  await msg('hola'); await msg('si'); await msg('corsé');
+  const [{ c }] = almacen.listar();
+  assert.equal(c.estado, 'derivado');
+  assert.equal(c.noLeido, true);
+  assert.equal(c.numero, '56922222222');
+  assert.ok(c.mensajes.some((m) => m.de === 'cliente' && m.texto === 'corsé'));
+  assert.ok(!c.mensajes.some((m) => m.texto === 'hola'), 'el primer mensaje no se guarda antes del consentimiento');
+});
+
+async function conPanel(fn, extra = {}) {
+  const enviados = [];
+  const wa = { enviarTexto: async (a, t) => { if (extra.falla) throw new Error('131047'); enviados.push([a, t]); }, marcarLeido() {} };
+  const almacen = crearAlmacen({ log: () => {} });
+  const cfgP = { ...cfg, panelClave: 'secreta' };
+  const panel = crearPanel({ cfg: cfgP, almacen, wa, log: () => {} });
+  const srv = crearServidor({ cfg: cfgP, agente: { procesarPayload: async () => {} }, panel });
+  await new Promise((r) => srv.listen(0, r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const auth = { Authorization: 'Basic ' + Buffer.from('equipo:secreta').toString('base64') };
+  try { await fn({ base, auth, almacen, enviados }); } finally { srv.close(); }
+}
+
+test('panel: exige contraseña y no existe sin PANEL_CLAVE', async () => {
+  await conPanel(async ({ base, auth }) => {
+    assert.equal((await fetch(`${base}/panel`)).status, 401);
+    assert.equal((await fetch(`${base}/panel/api/conversaciones`, { headers: { Authorization: 'Basic ' + Buffer.from('x:mala').toString('base64') } })).status, 401);
+    const r = await fetch(`${base}/panel`, { headers: auth });
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('cache-control'), 'no-store');
+    assert.match(r.headers.get('content-security-policy'), /default-src 'self'/);
+  });
+  const srv = crearServidor({ cfg, agente: {}, panel: crearPanel({ cfg, almacen: crearAlmacen({ log: () => {} }), wa: {} }) });
+  await new Promise((r) => srv.listen(0, r));
+  try { assert.equal((await fetch(`http://127.0.0.1:${srv.address().port}/panel`)).status, 404); } finally { srv.close(); }
+});
+
+test('panel: lista, abre, responde por el mismo número y exige cabecera en POST', async () => {
+  await conPanel(async ({ base, auth, almacen, enviados }) => {
+    const id = 'abcdef0123456789';
+    const c = almacen.obtener(id);
+    Object.assign(c, { estado: 'derivado', numero: '56922222222', noLeido: true, motivo: 'pide_persona', resumen: 'x', mensajes: [{ de: 'cliente', texto: '<img src=x onerror=alert(1)>', ts: Date.now() }] });
+    let r = await (await fetch(`${base}/panel/api/conversaciones`, { headers: auth })).json();
+    assert.equal(r.sinLeer, 1);
+    assert.ok(!JSON.stringify(r).includes('56922222222'), 'la lista no expone el número completo');
+    const det = await (await fetch(`${base}/panel/api/conversacion/${id}`, { headers: auth })).json();
+    assert.equal(det.ventanaAbierta, true);
+    const post = (ruta, cuerpo, extra = {}) => fetch(`${base}${ruta}`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json', ...extra }, body: JSON.stringify(cuerpo) });
+    assert.equal((await post('/panel/api/responder', { id, texto: 'Hola, soy del equipo' })).status, 400); // sin X-Panel
+    assert.equal((await post('/panel/api/responder', { id, texto: 'Hola, soy del equipo' }, { 'X-Panel': '1' })).status, 200);
+    assert.deepEqual(enviados, [['56922222222', 'Hola, soy del equipo']]);
+    assert.equal(almacen.buscar(id).noLeido, false);
+    assert.equal(almacen.buscar(id).mensajes.at(-1).de, 'equipo');
+    assert.equal((await post('/panel/api/borrar', { id }, { 'X-Panel': '1' })).status, 200);
+    assert.equal(almacen.buscar(id), null);
+  });
+});
+
+test('panel: si WhatsApp rechaza el envío, avisa y no registra el mensaje', async () => {
+  await conPanel(async ({ base, auth, almacen }) => {
+    const id = 'abcdef0123456789';
+    Object.assign(almacen.obtener(id), { estado: 'derivado', numero: '56922222222', mensajes: [] });
+    const r = await fetch(`${base}/panel/api/responder`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json', 'X-Panel': '1' }, body: JSON.stringify({ id, texto: 'hola' }) });
+    assert.equal(r.status, 502);
+    assert.equal(almacen.buscar(id).mensajes.length, 0);
+  }, { falla: true });
+});
+
+test('panel: bloquea tras demasiados intentos fallidos', async () => {
+  await conPanel(async ({ base }) => {
+    const mala = { Authorization: 'Basic ' + Buffer.from('x:mala').toString('base64') };
+    let ultimo = 0;
+    for (let i = 0; i < 7; i++) ultimo = (await fetch(`${base}/panel`, { headers: mala })).status;
+    assert.equal(ultimo, 429);
+  });
+});

@@ -1,0 +1,49 @@
+:root{--tinta:#193344;--verde:#22724C;--salvia:#496557;--gris:#52636A;--papel:#F1F3F0;--blanco:#fff;--alerta:#9A3412;--alerta-fondo:#FFEDD5;--linea:#D5DBD7}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--papel);color:var(--tinta);display:flex;flex-direction:column;font-size:16px;line-height:1.45}
+h1{font-family:Fraunces,Georgia,serif;font-size:1.25rem;margin:0}
+button,.enlace{font:inherit;min-height:44px;padding:0 16px;border-radius:10px;border:0;cursor:pointer;background:var(--verde);color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:focus-visible,.enlace:focus-visible,textarea:focus-visible,.item:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
+.secundario{background:var(--blanco);color:var(--tinta);border:1px solid var(--linea)}
+.peligro{background:var(--blanco);color:var(--alerta);border:1px solid var(--alerta)}
+button:disabled{opacity:.55;cursor:default}
+.barra{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;background:var(--blanco);border-bottom:1px solid var(--linea)}
+.contador[hidden]{display:none}
+.contador{display:inline-block;min-width:1.6em;padding:0 .5em;border-radius:999px;background:var(--alerta);color:#fff;font-size:.9rem;text-align:center}
+.vista{flex:1;min-height:0;display:grid;grid-template-columns:minmax(260px,360px) 1fr}
+.lista{overflow:auto;border-right:1px solid var(--linea);background:var(--blanco);padding:8px}
+.lista ul{list-style:none;margin:0;padding:0}
+.item{display:block;width:100%;text-align:left;background:var(--blanco);color:var(--tinta);border:1px solid var(--linea);border-radius:12px;padding:12px;margin:0 0 8px;min-height:44px;height:auto;cursor:pointer;font:inherit}
+.item.activa{border-color:var(--verde);box-shadow:inset 0 0 0 1px var(--verde)}
+.item.alerta{background:var(--alerta-fondo);border-color:var(--alerta)}
+.item .linea1{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.item .linea2{color:var(--gris);font-size:.92rem;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.etiqueta{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.82rem;background:var(--papel);color:var(--gris);border:1px solid var(--linea)}
+.etiqueta.derivado{background:var(--alerta-fondo);color:var(--alerta);border-color:var(--alerta)}
+.vacio,.nota{color:var(--gris);padding:8px}
+.nota{font-size:.85rem}
+.detalle{display:flex;flex-direction:column;min-height:0;padding:12px 16px;gap:8px}
+.detalle[hidden]{display:none}
+.cabecera-chat{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cabecera-chat .datos{display:flex;gap:8px;align-items:center;flex:1}
+.cabecera-chat .acciones{display:flex;gap:8px;flex-wrap:wrap}
+#volver{display:none}
+.resumen{margin:0;color:var(--gris);font-size:.95rem}
+.mensajes{flex:1;min-height:120px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:8px;background:var(--blanco);border:1px solid var(--linea);border-radius:12px}
+.burbuja{max-width:85%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.burbuja small{display:block;color:var(--gris);font-size:.78rem;margin-top:2px}
+.burbuja.cliente{align-self:flex-start;background:var(--papel)}
+.burbuja.agente{align-self:flex-end;background:#E4ECE7}
+.burbuja.equipo{align-self:flex-end;background:var(--verde);color:#fff}
+.burbuja.equipo small{color:#DDEFE5}
+.aviso{margin:0;padding:8px 12px;background:var(--alerta-fondo);color:var(--alerta);border-radius:10px;font-size:.92rem}
+.enviar{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--linea);resize:vertical;min-height:44px}
+.error{margin:0;color:var(--alerta);font-weight:600}
+@media (max-width:760px){
+  .vista{grid-template-columns:1fr}
+  .vista.con-chat .lista{display:none}
+  .vista:not(.con-chat) .detalle{display:none}
+  #volver{display:inline-flex}
+}

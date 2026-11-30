@@ -17,15 +17,22 @@ en la nube bloquea graph.facebook.com).
 Son las que se configuran en la app WhatsApp Business: mensaje de bienvenida, mensaje de ausencia y respuestas rápidas con atajos.
 Son gratis y fijas (no entienden lo que escribe la persona). No son parte de este código; el agente las reemplaza, así que no se necesitan si se usa el agente.
 
+## Panel del equipo (conversaciones y derivaciones)
+- Ruta `/panel`, protegida con contraseña (variable `PANEL_CLAVE`; sin ella el panel queda apagado). Bloquea tras 5 intentos fallidos.
+- Muestra las conversaciones, destaca con una **alerta** las derivadas a una persona (contador, título de la pestaña, sonido y aviso del navegador si se activan) y deja **responder por el mismo número oficial**. Mientras el equipo atiende, el asistente calla.
+- WhatsApp solo permite responder en texto libre dentro de las 24 h posteriores al último mensaje del cliente. Si pasó más tiempo, el panel avisa y hay que esperar a que el cliente escriba de nuevo (o usar una plantilla aprobada por Meta, decisión aparte).
+- No se guardan mensajes antes de que el cliente acepte el aviso de privacidad.
+
 ## Datos y privacidad (Ley 21.719)
-- Se guarda solo en memoria: estado, últimos 12 turnos y mensajes ya vistos; todo expira a las 24 h sin actividad. El cliente se identifica con un hash, no con su número.
-- No se registra el contenido de los mensajes. Al derivar, el historial se descarta; el resumen va solo al equipo.
+- Decisión de Nicole (30-nov-2026): las conversaciones se conservan **30 días desde el último mensaje** y luego se borran solas (`HORAS_RETENCION`, por defecto 720). El cliente puede escribir BORRAR y el equipo puede borrar desde el panel.
+- Se guardan **cifradas (AES-256-GCM)** en un archivo de un volumen de Railway: `DIRECTORIO_DATOS` (por ejemplo `/data`) y `CLAVE_CIFRADO` (64 caracteres hexadecimales, generada por Railway con `${{ secret(64, "0123456789abcdef") }}`; sin ella o sin volumen todo vive solo en memoria). Si la clave deja de coincidir, el servidor no arranca el guardado para no pisar el archivo.
+- La transcripción incluye el número del cliente (necesario para responder) y los mensajes aceptados. El panel nunca muestra el número completo en la lista.
 - Los mensajes aceptados se procesan con la API de Claude (Anthropic, proveedor en el extranjero) y viajan por WhatsApp/Meta. El aviso lo dice de forma general.
 - **Requiere antes del número real:** revisión de abogado del aviso (`agente/textos.js`), base legal y transferencia internacional, y aprobación expresa de Nicole. Con el número de prueba solo participan los 5 destinatarios verificados.
 - Claves solo por variables de entorno (`agente/.env.example` muestra los nombres, sin valores).
 
 ## Limitaciones conocidas
-- La memoria se pierde al reiniciar el servidor: el cliente volvería a ver el aviso. Aceptable para empezar; si se quiere persistencia se agrega una base de datos cifrada (decisión aparte).
+- Sin volumen configurado la memoria se pierde al reiniciar (el cliente volvería a ver el aviso). Con volumen, las conversaciones sobreviven.
 - Una sola instancia (el estado no se comparte entre instancias).
 - El aviso al equipo es un mensaje de texto: WhatsApp solo lo entrega si esa persona escribió al número del negocio en las últimas 24 h; si no, hay que usar una plantilla aprobada por Meta. Alternativa: revisar el panel o la app WhatsApp Business.
 - Solo texto. Imágenes, audios y documentos se derivan a una persona.
