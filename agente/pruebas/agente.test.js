@@ -334,3 +334,42 @@ test('panel: envía archivos permitidos, rechaza otros y guarda respuestas rápi
     assert.deepEqual((await (await fetch(`${base}/panel/api/respuestas`, { headers: h })).json()).respuestas, g.respuestas);
   } finally { srv.close(); }
 });
+
+test('panel: rojo "por atender" hasta que el equipo toma la conversación, luego verde', async () => {
+  await conPanel(async ({ base, auth, almacen }) => {
+    const id = 'abcdef0123456789';
+    Object.assign(almacen.obtener(id), { estado: 'derivado', numero: '56922222222', mensajes: [{ de: 'cliente', texto: 'hola', ts: Date.now() }], noLeido: true });
+    const post = (ruta, c) => fetch(`${base}${ruta}`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json', 'X-Panel': '1' }, body: JSON.stringify(c) });
+    const lista = async () => (await (await fetch(`${base}/panel/api/conversaciones`, { headers: auth })).json());
+    let r = await lista();
+    assert.equal(r.sinLeer, 1);
+    assert.equal(r.conversaciones[0].porAtender, true);
+    assert.equal(r.conversaciones[0].tomada, false);
+    // abrirla y marcarla leída NO la toma: sigue en rojo
+    await post('/panel/api/leida', { id });
+    assert.equal((await lista()).conversaciones[0].porAtender, true);
+    // tomarla la pone en verde
+    assert.equal((await post('/panel/api/tomar', { id, tomada: true })).status, 200);
+    r = await lista();
+    assert.equal(r.sinLeer, 0);
+    assert.equal(r.conversaciones[0].tomada, true);
+    assert.equal(r.conversaciones[0].porAtender, false);
+    // dejarla sin tomar vuelve a rojo
+    await post('/panel/api/tomar', { id, tomada: false });
+    assert.equal((await lista()).conversaciones[0].porAtender, true);
+    // responder también la toma
+    assert.equal((await post('/panel/api/responder', { id, texto: 'Hola' })).status, 200);
+    assert.equal((await lista()).conversaciones[0].tomada, true);
+    // una conversación con el asistente no se puede tomar
+    const id2 = 'abcdef0123456780';
+    Object.assign(almacen.obtener(id2), { estado: 'activo', numero: '56933333333', mensajes: [{ de: 'cliente', texto: 'x', ts: Date.now() }] });
+    assert.equal((await post('/panel/api/tomar', { id: id2 })).status, 409);
+  });
+});
+
+test('al derivar, la conversación queda sin tomar (roja)', async () => {
+  const { msg, almacen } = montar([{ texto: 'Gracias.', derivar: { motivo: 'pide_persona', resumen: 'x' } }]);
+  await msg('hola'); await msg('si'); await msg('corsé');
+  const [{ c }] = almacen.listar();
+  assert.equal(c.tomada, false);
+});

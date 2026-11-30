@@ -14,6 +14,9 @@ async function api(ruta, cuerpo) {
 }
 
 const hora = (ts) => new Date(ts).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
+// Rojo: debe pasar a un profesional y nadie la tomó. Verde: ya la tomó alguien del equipo.
+const etiquetaTexto = (c) => (c.porAtender ? 'Por atender' : c.tomada ? 'Con un profesional' : 'Con el asistente');
+const etiquetaClase = (c) => (c.porAtender ? ' rojo' : c.tomada ? ' verde' : '');
 const MOTIVOS = { pide_persona: 'Pidió hablar con una persona', cotizacion_lista: 'Cotización lista', urgencia: 'Posible urgencia', otro: 'Requiere atención' };
 
 function pitar() {
@@ -41,11 +44,12 @@ function pintarLista(datos) {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'item' + (c.noLeido ? ' alerta' : '') + (c.id === estado.abierta ? ' activa' : '');
+    b.className = 'item' + (c.porAtender ? ' alerta' : '') + (c.tomada ? ' tomada' : '') + (c.id === estado.abierta ? ' activa' : '');
     const l1 = document.createElement('div'); l1.className = 'linea1';
     const nombre = document.createElement('span'); nombre.textContent = c.numeroParcial || 'Cliente';
-    const et = document.createElement('span'); et.className = 'etiqueta' + (c.estado === 'derivado' ? ' derivado' : '');
-    et.textContent = c.noLeido ? 'Atender' : (c.estado === 'derivado' ? 'Con el equipo' : 'Con el asistente');
+    const et = document.createElement('span'); et.className = 'etiqueta' + etiquetaClase(c);
+    et.textContent = etiquetaTexto(c);
+    if (c.tomada && c.noLeido) { const p = document.createElement('span'); p.className = 'punto'; p.title = 'Mensaje nuevo del cliente'; et.append(p); }
     l1.append(nombre, et);
     const l2 = document.createElement('div'); l2.className = 'linea2';
     l2.textContent = c.ultimo ? c.ultimo.texto : (MOTIVOS[c.motivo] || c.resumen || '');
@@ -74,13 +78,18 @@ async function abrir(id) {
 async function refrescarChat(forzar) {
   try {
     const c = await api(`/panel/api/conversacion/${estado.abierta}`);
-    const huella = JSON.stringify([c.mensajes.length, c.noLeido, c.ventanaAbierta, c.estado]);
+    const huella = JSON.stringify([c.mensajes.length, c.noLeido, c.ventanaAbierta, c.estado, c.tomada]);
     if (!forzar && huella === estado.ultimoCuerpo) return;
     estado.ultimoCuerpo = huella;
     $('chat-numero').textContent = c.numero || 'Cliente';
     const et = $('chat-estado');
-    et.textContent = c.estado === 'derivado' ? 'Con el equipo' : 'Con el asistente';
-    et.className = 'etiqueta' + (c.estado === 'derivado' ? ' derivado' : '');
+    et.textContent = etiquetaTexto(c);
+    et.className = 'etiqueta' + etiquetaClase(c);
+    const bt = $('btn-tomar');
+    bt.hidden = c.estado !== 'derivado';
+    bt.textContent = c.tomada ? 'Dejar sin tomar' : 'Tomar conversación';
+    bt.classList.toggle('tomar', !c.tomada); bt.classList.toggle('secundario', c.tomada);
+    estado.tomadaActual = c.tomada;
     const wame = $('chat-wame'); if (c.waMe) wame.href = c.waMe; else wame.removeAttribute('href');
     $('chat-resumen').textContent = c.resumen ? `${MOTIVOS[c.motivo] || 'Derivación'}: ${c.resumen}` : '';
     const caja = $('mensajes'); const abajo = caja.scrollHeight - caja.scrollTop - caja.clientHeight < 60;
@@ -109,6 +118,12 @@ $('form').addEventListener('submit', async (ev) => {
     $('texto').value = ''; await refrescarChat(true); refrescarLista();
   } catch (e) { $('error').textContent = e.message; $('error').hidden = false; }
   $('btn-enviar').disabled = false;
+});
+
+$('btn-tomar').addEventListener('click', async () => {
+  if (!estado.abierta) return;
+  try { await api('/panel/api/tomar', { id: estado.abierta, tomada: !estado.tomadaActual }); await refrescarChat(true); refrescarLista(); }
+  catch (e) { $('error').textContent = e.message; $('error').hidden = false; }
 });
 
 $('btn-borrar').addEventListener('click', async () => {

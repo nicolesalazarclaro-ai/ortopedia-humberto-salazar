@@ -26,6 +26,7 @@ export function crearAgente({ cfg, almacen, wa, claude, log = console.log }) {
     c.estado = 'derivado';
     c.historial = []; // Claude ya no necesita el contexto; la transcripción queda para el panel
     c.noLeido = true; // alerta visible en el panel
+    c.tomada = false; // roja "Por atender" hasta que alguien del equipo la tome
     c.motivo = info.motivo;
     c.resumen = info.resumen;
     c.derivadaEn = Date.now();

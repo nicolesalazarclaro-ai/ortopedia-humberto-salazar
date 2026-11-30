@@ -47,6 +47,9 @@ function resumen(id, c, ahora) {
     id,
     estado: c.estado,
     noLeido: Boolean(c.noLeido),
+    // Por atender (rojo): derivada y nadie del equipo la tomó. Con un profesional (verde): ya tomada.
+    porAtender: c.estado === 'derivado' && !c.tomada,
+    tomada: c.estado === 'derivado' && Boolean(c.tomada),
     motivo: c.motivo || '',
     resumen: c.resumen || '',
     ultimo: ult ? { de: ult.de, texto: ult.texto.slice(0, 120), ts: ult.ts } : null,
@@ -112,8 +115,8 @@ export function crearPanel({ cfg, almacen, wa, log = console.log, ahora = () => 
           const lista = almacen.listar()
             .filter(({ c }) => c.estado === 'derivado' || (c.mensajes && c.mensajes.length))
             .map(({ id, c }) => resumen(id, c, t))
-            .sort((a, b) => (b.noLeido - a.noLeido) || (b.actividad - a.actividad));
-          json(200, { conversaciones: lista, sinLeer: lista.filter((x) => x.noLeido).length, retencionDias: Math.round(cfg.horasRetencion / 24) });
+            .sort((a, b) => (b.porAtender - a.porAtender) || (b.noLeido - a.noLeido) || (b.actividad - a.actividad));
+          json(200, { conversaciones: lista, sinLeer: lista.filter((x) => x.porAtender).length, retencionDias: Math.round(cfg.horasRetencion / 24) });
           return true;
         }
         const m = url.pathname.match(/^\/panel\/api\/conversacion\/([0-9a-f]{16})$/);
@@ -151,6 +154,14 @@ export function crearPanel({ cfg, almacen, wa, log = console.log, ahora = () => 
           const c = typeof cuerpo.id === 'string' ? almacen.buscar(cuerpo.id) : null;
           if (!c) { json(404, { error: 'No existe o ya expiró' }); return true; }
 
+          if (url.pathname === '/panel/api/tomar') {
+            if (c.estado !== 'derivado') { json(409, { error: 'La conversación aún está con el asistente' }); return true; }
+            c.tomada = cuerpo.tomada !== false;
+            c.noLeido = false;
+            almacen.guardar();
+            json(200, { ok: true, tomada: c.tomada });
+            return true;
+          }
           if (url.pathname === '/panel/api/leida') {
             c.noLeido = false; almacen.guardar(); json(200, { ok: true }); return true;
           }
@@ -175,6 +186,7 @@ export function crearPanel({ cfg, almacen, wa, log = console.log, ahora = () => 
             // El archivo no se guarda: solo queda constancia en la conversación.
             registrar(c, 'equipo', `[Archivo enviado: ${nombre}]${leyenda ? ' ' + leyenda : ''}`, ahora());
             c.estado = 'derivado';
+            c.tomada = true; // al responder, el equipo toma la conversación
             c.noLeido = false;
             c.ultimo = ahora();
             almacen.guardar();
@@ -194,6 +206,7 @@ export function crearPanel({ cfg, almacen, wa, log = console.log, ahora = () => 
             }
             registrar(c, 'equipo', texto, ahora());
             c.estado = 'derivado'; // el agente sigue en silencio mientras el equipo atiende
+            c.tomada = true; // al responder, el equipo toma la conversación
             c.noLeido = false;
             c.ultimo = ahora();
             almacen.guardar();
