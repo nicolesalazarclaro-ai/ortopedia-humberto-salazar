@@ -16,6 +16,11 @@
 </header>
 <main class="vista" id="vista">
   <section class="lista" id="lista" aria-label="Lista de conversaciones">
+    <div class="filtros">
+      <input id="buscar" type="search" maxlength="100" autocomplete="off" placeholder="Buscar por nombre, teléfono o texto" aria-label="Buscar conversaciones">
+      <div class="chips" id="chips" role="group" aria-label="Filtrar por estado"></div>
+      <p class="aviso-seg" id="aviso-seg" hidden></p>
+    </div>
     <p class="vacio" id="vacio">Aún no hay conversaciones.</p>
     <ul id="items"></ul>
     <p class="nota" id="nota-retencion"></p>
@@ -33,7 +38,17 @@
         <input id="in-nota" maxlength="500" autocomplete="off" placeholder="Nota interna (ej.: corsé, control en marzo)">
         <button class="secundario" type="submit">Guardar</button>
       </form>
+      <div class="gestion">
+        <label>Estado
+          <select id="sel-etapa"><option value="nuevo">Nuevo</option><option value="cotizando">Cotizando</option><option value="esperando_pago">Esperando pago</option><option value="cerrado">Cerrado</option></select>
+        </label>
+        <label>Recordar seguimiento
+          <select id="sel-seg"><option value="">Elegir…</option><option value="1">Mañana</option><option value="3">En 3 días</option><option value="7">En 1 semana</option><option value="14">En 2 semanas</option><option value="0">Quitar recordatorio</option></select>
+        </label>
+        <span id="seg-info" class="seg-info"></span>
+      </div>
       <div class="acciones">
+        <button id="btn-pasar" class="tomar" type="button" hidden>Pasar a un profesional</button>
         <button id="btn-tomar" class="tomar" type="button">Tomar conversación</button>
         <a id="chat-wame" class="secundario enlace" target="_blank" rel="noopener noreferrer">Abrir en WhatsApp</a>
         <button id="btn-borrar" class="peligro" type="button">Borrar</button>

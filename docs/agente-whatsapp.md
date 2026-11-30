@@ -59,3 +59,10 @@ categoría de mensaje (las respuestas dentro de las 24 h a quien escribió prime
 3. Desplegar la carpeta `agente/` (comando de inicio `npm start`).
 4. En Meta (App "Ortopedia HS Mensajes" > WhatsApp > Configuración): URL de devolución `https://TU-DOMINIO/webhook`, el mismo token de verificación, y suscribir el campo `messages`.
 5. Probar con el número de prueba desde el celular de Nicole; luego revisar aviso con abogado y migrar al número real.
+
+## Panel: gestión profesional (etapa 3)
+- Estado por conversación: Nuevo, Cotizando, Esperando pago, Cerrado, con filtros arriba de la lista.
+- Búsqueda por nombre, nota, teléfono (mínimo 3 dígitos) o texto de los mensajes (se hace en el servidor, tras la clave del panel).
+- "Pasar a un profesional": con un clic el asistente deja de responder y la conversación queda en verde.
+- Recordatorio de seguimiento (mañana, 3 días, 1 semana, 2 semanas): al vencer aparece "⏰ Seguimiento pendiente", un aviso arriba y la conversación sube en la lista. También se marca "Sin respuesta del cliente" si el equipo escribió último hace más de 24 h.
+- Los recordatorios son solo del panel: no se envían mensajes automáticos al cliente. Todo se guarda cifrado y se borra con la conversación a los 30 días.

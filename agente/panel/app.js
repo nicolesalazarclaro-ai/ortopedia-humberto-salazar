@@ -2,6 +2,9 @@
 const $ = (id) => document.getElementById(id);
 const estado = { abierta: null, sinLeerPrevio: 0, primera: true, ultimoCuerpo: '' };
 let audio = null;
+const ETAPAS = { nuevo: 'Nuevo', cotizando: 'Cotizando', esperando_pago: 'Esperando pago', cerrado: 'Cerrado' };
+const filtro = { q: '', etapa: '', seguimiento: false };
+const fechaCorta = (ts) => new Date(ts).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
 
 async function api(ruta, cuerpo) {
   const opciones = cuerpo
@@ -47,16 +50,27 @@ function pintarLista(datos) {
     b.className = 'item' + (c.porAtender ? ' alerta' : '') + (c.tomada ? ' tomada' : '') + (c.id === estado.abierta ? ' activa' : '');
     const l1 = document.createElement('div'); l1.className = 'linea1';
     const nombre = document.createElement('span'); nombre.textContent = c.nombre || c.numeroParcial || 'Cliente';
+    const et2 = document.createElement('span'); et2.className = 'etapa'; et2.textContent = ETAPAS[c.etapa] || '';
     const et = document.createElement('span'); et.className = 'etiqueta' + etiquetaClase(c);
     et.textContent = etiquetaTexto(c);
     if (c.tomada && c.noLeido) { const p = document.createElement('span'); p.className = 'punto'; p.title = 'Mensaje nuevo del cliente'; et.append(p); }
     l1.append(nombre, et);
+    const avisos = [];
+    if (c.seguimientoVencido) avisos.push('⏰ Seguimiento pendiente');
+    else if (c.sinRespuesta) avisos.push('Sin respuesta del cliente');
     const l2 = document.createElement('div'); l2.className = 'linea2';
     l2.textContent = c.ultimo ? c.ultimo.texto : (MOTIVOS[c.motivo] || c.resumen || '');
     b.append(l1, l2);
+    const l3 = document.createElement('div'); l3.className = 'linea3';
+    l3.append(et2);
+    if (avisos.length) { const av = document.createElement('span'); av.className = 'seg'; av.textContent = avisos[0]; l3.append(av); }
+    b.append(l3);
     b.addEventListener('click', () => abrir(c.id));
     li.append(b); items.append(li);
   }
+  const sv = datos.seguimientosVencidos || 0;
+  $('aviso-seg').hidden = sv === 0;
+  $('aviso-seg').textContent = sv === 1 ? '⏰ 1 seguimiento pendiente' : `⏰ ${sv} seguimientos pendientes`;
   const n = datos.sinLeer;
   $('contador').hidden = n === 0; $('contador').textContent = n;
   document.title = (n ? `(${n}) ` : '') + 'Panel de conversaciones';
@@ -64,8 +78,31 @@ function pintarLista(datos) {
   estado.sinLeerPrevio = n; estado.primera = false;
 }
 
+function consulta() {
+  const p = new URLSearchParams();
+  if (filtro.q) p.set('q', filtro.q);
+  if (filtro.etapa) p.set('etapa', filtro.etapa);
+  if (filtro.seguimiento) p.set('seguimiento', '1');
+  const s = p.toString(); return s ? `?${s}` : '';
+}
+
+function pintarChips() {
+  const caja = $('chips'); caja.replaceChildren();
+  const opciones = [['', 'Todas'], ...Object.entries(ETAPAS), ['seg', '⏰ Seguimientos']];
+  for (const [valor, texto] of opciones) {
+    const activo = valor === 'seg' ? filtro.seguimiento : (!filtro.seguimiento && filtro.etapa === valor);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (activo ? ' on' : ''); b.textContent = texto;
+    b.setAttribute('aria-pressed', activo);
+    b.addEventListener('click', () => { filtro.seguimiento = valor === 'seg'; filtro.etapa = valor === 'seg' ? '' : valor; pintarChips(); refrescarLista(); });
+    caja.append(b);
+  }
+}
+let temporizador = null;
+$('buscar').addEventListener('input', (e) => { clearTimeout(temporizador); temporizador = setTimeout(() => { filtro.q = e.target.value.trim(); refrescarLista(); }, 300); });
+pintarChips();
+
 async function refrescarLista() {
-  try { pintarLista(await api('/panel/api/conversaciones')); } catch (e) { /* se reintenta */ }
+  try { pintarLista(await api('/panel/api/conversaciones' + consulta())); } catch (e) { /* se reintenta */ }
   if (estado.abierta) refrescarChat(false);
 }
 
@@ -78,7 +115,7 @@ async function abrir(id) {
 async function refrescarChat(forzar) {
   try {
     const c = await api(`/panel/api/conversacion/${estado.abierta}`);
-    const huella = JSON.stringify([c.mensajes.length, c.noLeido, c.ventanaAbierta, c.estado, c.tomada, c.nombre, c.nota]);
+    const huella = JSON.stringify([c.mensajes.length, c.noLeido, c.ventanaAbierta, c.estado, c.tomada, c.nombre, c.nota, c.etapa, c.seguimiento]);
     if (!forzar && huella === estado.ultimoCuerpo) return;
     estado.ultimoCuerpo = huella;
     $('chat-numero').textContent = c.nombre ? `${c.nombre} · ${c.numero}` : (c.numero || 'Cliente');
@@ -91,6 +128,10 @@ async function refrescarChat(forzar) {
     bt.textContent = c.tomada ? 'Dejar sin tomar' : 'Tomar conversación';
     bt.classList.toggle('tomar', !c.tomada); bt.classList.toggle('secundario', c.tomada);
     estado.tomadaActual = c.tomada;
+    $('btn-pasar').hidden = c.estado !== 'activo';
+    $('sel-etapa').value = c.etapa;
+    $('sel-seg').value = '';
+    $('seg-info').textContent = c.seguimiento ? `Seguimiento: ${fechaCorta(c.seguimiento)}${c.seguimientoVencido ? ' (vencido)' : ''}` : (c.sinRespuesta ? 'El cliente no ha respondido hace más de 24 h' : '');
     const wame = $('chat-wame'); if (c.waMe) wame.href = c.waMe; else wame.removeAttribute('href');
     $('chat-resumen').textContent = c.resumen ? `${MOTIVOS[c.motivo] || 'Derivación'}: ${c.resumen}` : '';
     const caja = $('mensajes'); const abajo = caja.scrollHeight - caja.scrollTop - caja.clientHeight < 60;
@@ -133,6 +174,15 @@ $('form-nombre').addEventListener('submit', async (ev) => {
   try { await api('/panel/api/nombre', { id: estado.abierta, nombre: $('in-nombre').value, nota: $('in-nota').value }); await refrescarChat(true); refrescarLista(); }
   catch (e) { $('error').textContent = e.message; $('error').hidden = false; }
 });
+
+async function accion(ruta, cuerpo) {
+  if (!estado.abierta) return;
+  try { await api(ruta, { id: estado.abierta, ...cuerpo }); await refrescarChat(true); refrescarLista(); }
+  catch (e) { $('error').textContent = e.message; $('error').hidden = false; }
+}
+$('sel-etapa').addEventListener('change', (e) => accion('/panel/api/etapa', { etapa: e.target.value }));
+$('sel-seg').addEventListener('change', (e) => { if (e.target.value !== '') accion('/panel/api/seguimiento', { dias: Number(e.target.value) }); });
+$('btn-pasar').addEventListener('click', () => { if (confirm('El asistente dejará de responder y la conversación quedará con el equipo. ¿Continuar?')) accion('/panel/api/pasar', {}); });
 
 $('btn-borrar').addEventListener('click', async () => {
   if (!estado.abierta) return;

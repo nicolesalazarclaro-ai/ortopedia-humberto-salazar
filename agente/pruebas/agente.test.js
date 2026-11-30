@@ -366,6 +366,34 @@ test('panel: rojo "por atender" hasta que el equipo toma la conversación, luego
     assert.equal(conN.nombre, 'María González');
     assert.equal(conN.nota, 'Corsé');
 
+    // etapas, seguimiento y búsqueda
+    assert.equal((await post('/panel/api/etapa', { id, etapa: 'inventada' })).status, 400);
+    assert.equal((await post('/panel/api/etapa', { id, etapa: 'cotizando' })).status, 200);
+    assert.equal((await post('/panel/api/seguimiento', { id, dias: 3 })).status, 200);
+    assert.equal((await post('/panel/api/seguimiento', { id, dias: 500 })).status, 400);
+    assert.ok(almacen.buscar(id).seguimiento > Date.now());
+    almacen.buscar(id).seguimiento = Date.now() - 1000; // plazo cumplido
+    let f = await (await fetch(`${base}/panel/api/conversaciones?etapa=cotizando`, { headers: auth })).json();
+    assert.equal(f.conversaciones.length, 1);
+    f = await (await fetch(`${base}/panel/api/conversaciones?etapa=cerrado`, { headers: auth })).json();
+    assert.equal(f.conversaciones.length, 0);
+    f = await (await fetch(`${base}/panel/api/conversaciones?seguimiento=1`, { headers: auth })).json();
+    assert.equal(f.conversaciones.length, 1);
+    assert.equal(f.seguimientosVencidos, 1);
+    f = await (await fetch(`${base}/panel/api/conversaciones?q=${encodeURIComponent('maría')}`, { headers: auth })).json();
+    assert.equal(f.conversaciones.length, 1);
+    f = await (await fetch(`${base}/panel/api/conversaciones?q=2222`, { headers: auth })).json();
+    assert.equal(f.conversaciones.length, 1);
+    f = await (await fetch(`${base}/panel/api/conversaciones?q=zzzz`, { headers: auth })).json();
+    assert.equal(f.conversaciones.length, 0);
+    // traspaso con un clic: solo si está con el asistente
+    assert.equal((await post('/panel/api/pasar', { id })).status, 409);
+    const idP = 'fedcba9876543210';
+    Object.assign(almacen.obtener(idP), { estado: 'activo', numero: '56933333333', mensajes: [{ de: 'cliente', texto: 'hola', ts: Date.now() }] });
+    assert.equal((await post('/panel/api/pasar', { id: idP })).status, 200);
+    assert.equal(almacen.buscar(idP).estado, 'derivado');
+    assert.equal(almacen.buscar(idP).tomada, true);
+
     // una conversación con el asistente no se puede tomar
     const id2 = 'abcdef0123456780';
     Object.assign(almacen.obtener(id2), { estado: 'activo', numero: '56933333333', mensajes: [{ de: 'cliente', texto: 'x', ts: Date.now() }] });
