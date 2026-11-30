@@ -55,6 +55,8 @@ function resumen(id, c, ahora) {
     ultimo: ult ? { de: ult.de, texto: ult.texto.slice(0, 120), ts: ult.ts } : null,
     actividad: c.ultimo,
     ventanaAbierta: Boolean(ultCliente && ahora - ultCliente.ts < VENTANA_24H),
+    nombre: c.nombre || '',
+    nota: c.nota || '',
     numeroParcial: c.numero ? `+${String(c.numero).slice(0, 3)} … ${String(c.numero).slice(-4)}` : '',
   };
 }
@@ -160,6 +162,13 @@ export function crearPanel({ cfg, almacen, wa, log = console.log, ahora = () => 
             c.noLeido = false;
             almacen.guardar();
             json(200, { ok: true, tomada: c.tomada });
+            return true;
+          }
+          if (url.pathname === '/panel/api/nombre') {
+            c.nombre = String(cuerpo.nombre || '').trim().slice(0, 80);
+            c.nota = String(cuerpo.nota || '').trim().slice(0, 500);
+            almacen.guardar();
+            json(200, { ok: true, nombre: c.nombre, nota: c.nota });
             return true;
           }
           if (url.pathname === '/panel/api/leida') {

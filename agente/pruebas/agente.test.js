@@ -360,6 +360,12 @@ test('panel: rojo "por atender" hasta que el equipo toma la conversación, luego
     // responder también la toma
     assert.equal((await post('/panel/api/responder', { id, texto: 'Hola' })).status, 200);
     assert.equal((await lista()).conversaciones[0].tomada, true);
+    // guardar nombre y nota del cliente
+    assert.equal((await post('/panel/api/nombre', { id, nombre: '  María González ', nota: 'Corsé' })).status, 200);
+    const conN = await (await fetch(`${base}/panel/api/conversacion/${id}`, { headers: auth })).json();
+    assert.equal(conN.nombre, 'María González');
+    assert.equal(conN.nota, 'Corsé');
+
     // una conversación con el asistente no se puede tomar
     const id2 = 'abcdef0123456780';
     Object.assign(almacen.obtener(id2), { estado: 'activo', numero: '56933333333', mensajes: [{ de: 'cliente', texto: 'x', ts: Date.now() }] });
