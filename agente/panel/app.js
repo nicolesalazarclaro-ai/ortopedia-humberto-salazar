@@ -14,6 +14,9 @@ async function api(ruta, cuerpo) {
 }
 
 const hora = (ts) => new Date(ts).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
+// Rojo: debe pasar a un profesional y nadie la tomó. Verde: ya la tomó alguien del equipo.
+const etiquetaTexto = (c) => (c.porAtender ? 'Por atender' : c.tomada ? 'Con un profesional' : 'Con el asistente');
+const etiquetaClase = (c) => (c.porAtender ? ' rojo' : c.tomada ? ' verde' : '');
 const MOTIVOS = { pide_persona: 'Pidió hablar con una persona', cotizacion_lista: 'Cotización lista', urgencia: 'Posible urgencia', otro: 'Requiere atención' };
 
 function pitar() {
@@ -41,11 +44,12 @@ function pintarLista(datos) {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'item' + (c.noLeido ? ' alerta' : '') + (c.id === estado.abierta ? ' activa' : '');
+    b.className = 'item' + (c.porAtender ? ' alerta' : '') + (c.tomada ? ' tomada' : '') + (c.id === estado.abierta ? ' activa' : '');
     const l1 = document.createElement('div'); l1.className = 'linea1';
     const nombre = document.createElement('span'); nombre.textContent = c.numeroParcial || 'Cliente';
-    const et = document.createElement('span'); et.className = 'etiqueta' + (c.estado === 'derivado' ? ' derivado' : '');
-    et.textContent = c.noLeido ? 'Atender' : (c.estado === 'derivado' ? 'Con el equipo' : 'Con el asistente');
+    const et = document.createElement('span'); et.className = 'etiqueta' + etiquetaClase(c);
+    et.textContent = etiquetaTexto(c);
+    if (c.tomada && c.noLeido) { const p = document.createElement('span'); p.className = 'punto'; p.title = 'Mensaje nuevo del cliente'; et.append(p); }
     l1.append(nombre, et);
     const l2 = document.createElement('div'); l2.className = 'linea2';
     l2.textContent = c.ultimo ? c.ultimo.texto : (MOTIVOS[c.motivo] || c.resumen || '');
@@ -74,13 +78,18 @@ async function abrir(id) {
 async function refrescarChat(forzar) {
   try {
     const c = await api(`/panel/api/conversacion/${estado.abierta}`);
-    const huella = JSON.stringify([c.mensajes.length, c.noLeido, c.ventanaAbierta, c.estado]);
+    const huella = JSON.stringify([c.mensajes.length, c.noLeido, c.ventanaAbierta, c.estado, c.tomada]);
     if (!forzar && huella === estado.ultimoCuerpo) return;
     estado.ultimoCuerpo = huella;
     $('chat-numero').textContent = c.numero || 'Cliente';
     const et = $('chat-estado');
-    et.textContent = c.estado === 'derivado' ? 'Con el equipo' : 'Con el asistente';
-    et.className = 'etiqueta' + (c.estado === 'derivado' ? ' derivado' : '');
+    et.textContent = etiquetaTexto(c);
+    et.className = 'etiqueta' + etiquetaClase(c);
+    const bt = $('btn-tomar');
+    bt.hidden = c.estado !== 'derivado';
+    bt.textContent = c.tomada ? 'Dejar sin tomar' : 'Tomar conversación';
+    bt.classList.toggle('tomar', !c.tomada); bt.classList.toggle('secundario', c.tomada);
+    estado.tomadaActual = c.tomada;
     const wame = $('chat-wame'); if (c.waMe) wame.href = c.waMe; else wame.removeAttribute('href');
     $('chat-resumen').textContent = c.resumen ? `${MOTIVOS[c.motivo] || 'Derivación'}: ${c.resumen}` : '';
     const caja = $('mensajes'); const abajo = caja.scrollHeight - caja.scrollTop - caja.clientHeight < 60;
@@ -111,6 +120,12 @@ $('form').addEventListener('submit', async (ev) => {
   $('btn-enviar').disabled = false;
 });
 
+$('btn-tomar').addEventListener('click', async () => {
+  if (!estado.abierta) return;
+  try { await api('/panel/api/tomar', { id: estado.abierta, tomada: !estado.tomadaActual }); await refrescarChat(true); refrescarLista(); }
+  catch (e) { $('error').textContent = e.message; $('error').hidden = false; }
+});
+
 $('btn-borrar').addEventListener('click', async () => {
   if (!estado.abierta) return;
   if (!confirm('¿Borrar esta conversación definitivamente? No se puede deshacer.')) return;
@@ -128,3 +143,74 @@ $('btn-avisos').addEventListener('click', async () => {
 
 refrescarLista();
 setInterval(refrescarLista, 15000);
+
+
+// ---- Etapa 2: emoticonos, archivos y respuestas rápidas ----
+const EMOJIS = ['😊','🙂','😉','👍','👌','🙏','👋','✅','❤️','🌟','📎','📅','⏰','📞','💬','📍','🧡','😀','🤝','🙌'];
+const emojis = $('emojis');
+for (const e of EMOJIS) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', `Insertar ${e}`);
+  b.addEventListener('click', () => { insertar(e); $('texto').focus(); });
+  emojis.append(b);
+}
+$('btn-emoji').addEventListener('click', () => { emojis.hidden = !emojis.hidden; });
+
+function insertar(texto) {
+  const t = $('texto'); const ini = t.selectionStart ?? t.value.length; const fin = t.selectionEnd ?? t.value.length;
+  t.value = t.value.slice(0, ini) + texto + t.value.slice(fin);
+  t.selectionStart = t.selectionEnd = ini + texto.length;
+}
+
+const MAX_ARCHIVO = 5 * 1024 * 1024;
+const TIPOS = ['image/jpeg', 'image/png', 'application/pdf'];
+$('btn-archivo').addEventListener('click', () => $('archivo').click());
+$('archivo').addEventListener('change', async () => {
+  const f = $('archivo').files[0]; $('archivo').value = '';
+  const aviso = $('estado-envio'); const error = $('error');
+  if (!f || !estado.abierta) return;
+  error.hidden = true;
+  if (!TIPOS.includes(f.type)) { error.textContent = 'Solo se pueden enviar imágenes JPG o PNG y archivos PDF.'; error.hidden = false; return; }
+  if (f.size > MAX_ARCHIVO) { error.textContent = 'El archivo pesa más de 5 MB.'; error.hidden = false; return; }
+  if (!confirm(`¿Enviar "${f.name}" al cliente?`)) return;
+  aviso.textContent = 'Enviando archivo…'; aviso.hidden = false; $('btn-enviar').disabled = true;
+  try {
+    const datos = await new Promise((ok, mal) => {
+      const r = new FileReader(); r.onerror = () => mal(new Error('No se pudo leer el archivo'));
+      r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(f);
+    });
+    await api('/panel/api/archivo', { id: estado.abierta, nombre: f.name, tipo: f.type, datos, leyenda: $('texto').value.trim() });
+    $('texto').value = ''; await refrescarChat(true); refrescarLista();
+  } catch (e) { error.textContent = e.message; error.hidden = false; }
+  aviso.hidden = true; $('btn-enviar').disabled = false;
+});
+
+let rapidas = [];
+function pintarRapidas() {
+  const caja = $('rapidas'); caja.replaceChildren();
+  for (const r of rapidas) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'secundario'; b.textContent = r.titulo;
+    b.title = r.texto;
+    b.addEventListener('click', () => { insertar(r.texto); $('texto').focus(); });
+    caja.append(b);
+  }
+}
+async function cargarRapidas() { try { rapidas = (await api('/panel/api/respuestas')).respuestas; pintarRapidas(); } catch { /* sin respuestas */ } }
+
+function filaRapida(r = { titulo: '', texto: '' }) {
+  const f = document.createElement('div'); f.className = 'fila-rapida';
+  const t = document.createElement('input'); t.value = r.titulo; t.maxLength = 40; t.placeholder = 'Título'; t.setAttribute('aria-label', 'Título');
+  const x = document.createElement('textarea'); x.value = r.texto; x.maxLength = 1000; x.rows = 2; x.placeholder = 'Texto'; x.setAttribute('aria-label', 'Texto');
+  const d = document.createElement('button'); d.type = 'button'; d.className = 'peligro'; d.textContent = '✕'; d.setAttribute('aria-label', 'Quitar');
+  d.addEventListener('click', () => f.remove());
+  f.append(t, x, d); return f;
+}
+$('btn-editar-rapidas').addEventListener('click', () => {
+  const l = $('lista-rapidas'); l.replaceChildren(...rapidas.map(filaRapida)); $('dlg-rapidas').showModal();
+});
+$('btn-agregar-rapida').addEventListener('click', () => $('lista-rapidas').append(filaRapida()));
+$('btn-cancelar-rapidas').addEventListener('click', () => $('dlg-rapidas').close());
+$('form-rapidas').addEventListener('submit', async () => {
+  const lista = [...$('lista-rapidas').children].map((f) => ({ titulo: f.children[0].value, texto: f.children[1].value }));
+  try { rapidas = (await api('/panel/api/respuestas', { respuestas: lista })).respuestas; pintarRapidas(); } catch (e) { alert(e.message); }
+});
+cargarRapidas();

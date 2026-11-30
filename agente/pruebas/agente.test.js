@@ -285,3 +285,91 @@ test('panel: bloquea tras demasiados intentos fallidos', async () => {
     assert.equal(ultimo, 429);
   });
 });
+
+// ---- Etapa 2: archivos y respuestas rápidas ----
+import { crearWhatsApp } from '../whatsapp.js';
+
+test('WhatsApp: sube el archivo y luego lo envía como imagen o documento', async () => {
+  const llamadas = [];
+  const falso = async (url, init) => {
+    llamadas.push({ url, init });
+    return { ok: true, json: async () => (url.endsWith('/media') ? { id: 'MEDIA1' } : { messages: [{ id: 'w1' }] }) };
+  };
+  const wa = crearWhatsApp({ ...cfg, tokenWhatsApp: 't', phoneNumberId: '99', graphBase: 'https://g', graphVersion: 'v1' }, falso);
+  await wa.enviarArchivo('56922222222', { datos: Buffer.from('%PDF-1.4'), nombre: 'cotizacion.pdf', tipo: 'application/pdf', leyenda: 'Tu cotización' });
+  assert.equal(llamadas[0].url, 'https://g/v1/99/media');
+  assert.ok(llamadas[0].init.body instanceof FormData);
+  const cuerpo = JSON.parse(llamadas[1].init.body);
+  assert.equal(cuerpo.type, 'document');
+  assert.deepEqual(cuerpo.document, { id: 'MEDIA1', filename: 'cotizacion.pdf', caption: 'Tu cotización' });
+  await wa.enviarArchivo('56922222222', { datos: Buffer.from('x'), nombre: 'f.png', tipo: 'image/png' });
+  assert.equal(JSON.parse(llamadas[3].init.body).type, 'image');
+  await assert.rejects(wa.enviarArchivo('1', { datos: Buffer.from('x'), nombre: 'a.exe', tipo: 'application/x-msdownload' }), /no permitido/);
+});
+
+test('panel: envía archivos permitidos, rechaza otros y guarda respuestas rápidas', async () => {
+  const archivos = [];
+  const wa = { enviarTexto: async () => {}, enviarArchivo: async (a, f) => archivos.push([a, f.nombre, f.tipo, f.datos.length]) };
+  const almacen = crearAlmacen({ log: () => {} });
+  const cfgP = { ...cfg, panelClave: 'secreta' };
+  const srv = crearServidor({ cfg: cfgP, agente: {}, panel: crearPanel({ cfg: cfgP, almacen, wa, log: () => {} }) });
+  await new Promise((r) => srv.listen(0, r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const h = { Authorization: 'Basic ' + Buffer.from('e:secreta').toString('base64'), 'Content-Type': 'application/json', 'X-Panel': '1' };
+  const post = (ruta, c) => fetch(`${base}${ruta}`, { method: 'POST', headers: h, body: JSON.stringify(c) });
+  try {
+    const id = 'abcdef0123456789';
+    Object.assign(almacen.obtener(id), { estado: 'derivado', numero: '56922222222', mensajes: [] });
+    const b64 = Buffer.from('%PDF-1.4 hola').toString('base64');
+    assert.equal((await post('/panel/api/archivo', { id, nombre: 'cot.pdf', tipo: 'application/pdf', datos: b64 })).status, 200);
+    assert.deepEqual(archivos[0].slice(0, 3), ['56922222222', 'cot.pdf', 'application/pdf']);
+    assert.match(almacen.buscar(id).mensajes.at(-1).texto, /Archivo enviado: cot\.pdf/);
+    assert.equal((await post('/panel/api/archivo', { id, nombre: 'v.exe', tipo: 'application/x-msdownload', datos: b64 })).status, 400);
+    assert.equal((await post('/panel/api/archivo', { id, nombre: 'vacio.pdf', tipo: 'application/pdf', datos: '' })).status, 400);
+    assert.equal(archivos.length, 1);
+    const ini = await (await fetch(`${base}/panel/api/respuestas`, { headers: h })).json();
+    assert.ok(ini.respuestas.length >= 3);
+    const g = await (await post('/panel/api/respuestas', { respuestas: [{ titulo: ' Hola ', texto: 'Texto' }, { titulo: '', texto: 'sin título' }] })).json();
+    assert.deepEqual(g.respuestas, [{ titulo: 'Hola', texto: 'Texto' }]);
+    assert.deepEqual((await (await fetch(`${base}/panel/api/respuestas`, { headers: h })).json()).respuestas, g.respuestas);
+  } finally { srv.close(); }
+});
+
+test('panel: rojo "por atender" hasta que el equipo toma la conversación, luego verde', async () => {
+  await conPanel(async ({ base, auth, almacen }) => {
+    const id = 'abcdef0123456789';
+    Object.assign(almacen.obtener(id), { estado: 'derivado', numero: '56922222222', mensajes: [{ de: 'cliente', texto: 'hola', ts: Date.now() }], noLeido: true });
+    const post = (ruta, c) => fetch(`${base}${ruta}`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json', 'X-Panel': '1' }, body: JSON.stringify(c) });
+    const lista = async () => (await (await fetch(`${base}/panel/api/conversaciones`, { headers: auth })).json());
+    let r = await lista();
+    assert.equal(r.sinLeer, 1);
+    assert.equal(r.conversaciones[0].porAtender, true);
+    assert.equal(r.conversaciones[0].tomada, false);
+    // abrirla y marcarla leída NO la toma: sigue en rojo
+    await post('/panel/api/leida', { id });
+    assert.equal((await lista()).conversaciones[0].porAtender, true);
+    // tomarla la pone en verde
+    assert.equal((await post('/panel/api/tomar', { id, tomada: true })).status, 200);
+    r = await lista();
+    assert.equal(r.sinLeer, 0);
+    assert.equal(r.conversaciones[0].tomada, true);
+    assert.equal(r.conversaciones[0].porAtender, false);
+    // dejarla sin tomar vuelve a rojo
+    await post('/panel/api/tomar', { id, tomada: false });
+    assert.equal((await lista()).conversaciones[0].porAtender, true);
+    // responder también la toma
+    assert.equal((await post('/panel/api/responder', { id, texto: 'Hola' })).status, 200);
+    assert.equal((await lista()).conversaciones[0].tomada, true);
+    // una conversación con el asistente no se puede tomar
+    const id2 = 'abcdef0123456780';
+    Object.assign(almacen.obtener(id2), { estado: 'activo', numero: '56933333333', mensajes: [{ de: 'cliente', texto: 'x', ts: Date.now() }] });
+    assert.equal((await post('/panel/api/tomar', { id: id2 })).status, 409);
+  });
+});
+
+test('al derivar, la conversación queda sin tomar (roja)', async () => {
+  const { msg, almacen } = montar([{ texto: 'Gracias.', derivar: { motivo: 'pide_persona', resumen: 'x' } }]);
+  await msg('hola'); await msg('si'); await msg('corsé');
+  const [{ c }] = almacen.listar();
+  assert.equal(c.tomada, false);
+});

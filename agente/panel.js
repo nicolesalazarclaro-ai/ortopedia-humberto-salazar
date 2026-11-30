@@ -3,12 +3,23 @@
 import { readFileSync } from 'node:fs';
 import { timingSafeEqual, createHash } from 'node:crypto';
 import { registrar } from './conversacion.js';
+import { TIPOS_ARCHIVO, MAX_BYTES_ARCHIVO } from './whatsapp.js';
 
 const ARCHIVOS = {
   '/panel': ['panel/index.html', 'text/html; charset=utf-8'],
   '/panel/app.js': ['panel/app.js', 'text/javascript; charset=utf-8'],
   '/panel/estilo.css': ['panel/estilo.css', 'text/css; charset=utf-8'],
 };
+// Respuestas rápidas iniciales (editables desde el panel). Sin precios, plazos ni promesas.
+export const RESPUESTAS_INICIALES = [
+  { titulo: 'Saludo', texto: 'Hola, soy del equipo de Ortopedia Humberto Salazar. Ya vi tu consulta y te ayudo por aquí.' },
+  { titulo: 'Pedir datos', texto: 'Para avanzar necesito tu comuna y saber si cuentas con indicación médica (solo sí o no).' },
+  { titulo: 'Videollamada', texto: '¿Te acomoda que coordinemos una videollamada? Dime qué día y hora te sirven y te envío el enlace.' },
+  { titulo: 'Cotización enviada', texto: 'Te envié tu cotización por este chat. Si tienes dudas, escríbeme por aquí.' },
+  { titulo: 'Cierre', texto: 'Gracias por escribirnos. Quedamos atentos a lo que necesites.' },
+];
+const MAX_RESPUESTAS = 20;
+
 const VENTANA_24H = 24 * 3600 * 1000;
 const MAX_FALLOS = 5;
 const BLOQUEO_MS = 10 * 60 * 1000;
@@ -36,6 +47,9 @@ function resumen(id, c, ahora) {
     id,
     estado: c.estado,
     noLeido: Boolean(c.noLeido),
+    // Por atender (rojo): derivada y nadie del equipo la tomó. Con un profesional (verde): ya tomada.
+    porAtender: c.estado === 'derivado' && !c.tomada,
+    tomada: c.estado === 'derivado' && Boolean(c.tomada),
     motivo: c.motivo || '',
     resumen: c.resumen || '',
     ultimo: ult ? { de: ult.de, texto: ult.texto.slice(0, 120), ts: ult.ts } : null,
@@ -101,8 +115,8 @@ export function crearPanel({ cfg, almacen, wa, log = console.log, ahora = () => 
           const lista = almacen.listar()
             .filter(({ c }) => c.estado === 'derivado' || (c.mensajes && c.mensajes.length))
             .map(({ id, c }) => resumen(id, c, t))
-            .sort((a, b) => (b.noLeido - a.noLeido) || (b.actividad - a.actividad));
-          json(200, { conversaciones: lista, sinLeer: lista.filter((x) => x.noLeido).length, retencionDias: Math.round(cfg.horasRetencion / 24) });
+            .sort((a, b) => (b.porAtender - a.porAtender) || (b.noLeido - a.noLeido) || (b.actividad - a.actividad));
+          json(200, { conversaciones: lista, sinLeer: lista.filter((x) => x.porAtender).length, retencionDias: Math.round(cfg.horasRetencion / 24) });
           return true;
         }
         const m = url.pathname.match(/^\/panel\/api\/conversacion\/([0-9a-f]{16})$/);
@@ -113,20 +127,71 @@ export function crearPanel({ cfg, almacen, wa, log = console.log, ahora = () => 
           return true;
         }
 
+        if (req.method === 'GET' && url.pathname === '/panel/api/respuestas') {
+          json(200, { respuestas: almacen.ajuste('respuestas') || RESPUESTAS_INICIALES });
+          return true;
+        }
+
         if (req.method === 'POST') {
           // Defensa contra peticiones desde otros sitios: exige JSON y una cabecera propia.
           if (req.headers['x-panel'] !== '1' || !String(req.headers['content-type'] || '').includes('application/json')) {
             json(400, { error: 'Petición no válida' }); return true;
           }
-          const cuerpo = await leerJson(req);
+          const esArchivo = url.pathname === '/panel/api/archivo';
+          const cuerpo = await leerJson(req, esArchivo ? Math.ceil(MAX_BYTES_ARCHIVO * 1.4) + 4096 : 64 * 1024);
+
+          if (url.pathname === '/panel/api/respuestas') {
+            const lista = Array.isArray(cuerpo.respuestas) ? cuerpo.respuestas : null;
+            if (!lista || lista.length > MAX_RESPUESTAS) { json(400, { error: 'Lista no válida' }); return true; }
+            const limpia = lista
+              .map((r) => ({ titulo: String(r?.titulo || '').trim().slice(0, 40), texto: String(r?.texto || '').trim().slice(0, 1000) }))
+              .filter((r) => r.titulo && r.texto);
+            almacen.fijarAjuste('respuestas', limpia);
+            json(200, { respuestas: limpia });
+            return true;
+          }
+
           const c = typeof cuerpo.id === 'string' ? almacen.buscar(cuerpo.id) : null;
           if (!c) { json(404, { error: 'No existe o ya expiró' }); return true; }
 
+          if (url.pathname === '/panel/api/tomar') {
+            if (c.estado !== 'derivado') { json(409, { error: 'La conversación aún está con el asistente' }); return true; }
+            c.tomada = cuerpo.tomada !== false;
+            c.noLeido = false;
+            almacen.guardar();
+            json(200, { ok: true, tomada: c.tomada });
+            return true;
+          }
           if (url.pathname === '/panel/api/leida') {
             c.noLeido = false; almacen.guardar(); json(200, { ok: true }); return true;
           }
           if (url.pathname === '/panel/api/borrar') {
             almacen.borrar(cuerpo.id); json(200, { ok: true }); return true;
+          }
+          if (esArchivo) {
+            const tipo = String(cuerpo.tipo || '');
+            const nombre = String(cuerpo.nombre || 'archivo').replace(/[^\w.\- ()áéíóúñÁÉÍÓÚÑ]/g, '_').slice(0, 80);
+            if (!TIPOS_ARCHIVO[tipo]) { json(400, { error: 'Solo se pueden enviar imágenes JPG o PNG y archivos PDF.' }); return true; }
+            const datos = Buffer.from(String(cuerpo.datos || ''), 'base64');
+            if (!datos.length || datos.length > MAX_BYTES_ARCHIVO) { json(400, { error: 'El archivo está vacío o pesa más de 5 MB.' }); return true; }
+            if (!c.numero) { json(409, { error: 'Falta el número del cliente' }); return true; }
+            const leyenda = String(cuerpo.leyenda || '').trim().slice(0, 1000);
+            try {
+              await wa.enviarArchivo(c.numero, { datos, nombre, tipo, leyenda });
+            } catch (e) {
+              log(`[panel] no se pudo enviar el archivo: ${e.message}`);
+              json(502, { error: 'WhatsApp no aceptó el archivo. Si el cliente no escribió en las últimas 24 horas, Meta no permite responderle desde aquí.' });
+              return true;
+            }
+            // El archivo no se guarda: solo queda constancia en la conversación.
+            registrar(c, 'equipo', `[Archivo enviado: ${nombre}]${leyenda ? ' ' + leyenda : ''}`, ahora());
+            c.estado = 'derivado';
+            c.tomada = true; // al responder, el equipo toma la conversación
+            c.noLeido = false;
+            c.ultimo = ahora();
+            almacen.guardar();
+            json(200, { ok: true });
+            return true;
           }
           if (url.pathname === '/panel/api/responder') {
             const texto = String(cuerpo.texto || '').trim().slice(0, 4000);
@@ -141,6 +206,7 @@ export function crearPanel({ cfg, almacen, wa, log = console.log, ahora = () => 
             }
             registrar(c, 'equipo', texto, ahora());
             c.estado = 'derivado'; // el agente sigue en silencio mientras el equipo atiende
+            c.tomada = true; // al responder, el equipo toma la conversación
             c.noLeido = false;
             c.ultimo = ahora();
             almacen.guardar();
