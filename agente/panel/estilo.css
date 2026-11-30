@@ -71,3 +71,17 @@ textarea{flex:1;font:inherit;padding:10px;border-radius:10px;border:1px solid va
 .nombre-cliente{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1 1 100%}
 .nombre-cliente label{font-size:.8rem;color:#52636A}
 .nombre-cliente input{flex:1 1 160px;min-height:44px;padding:0 10px;border:1px solid #c9d1cc;border-radius:8px;font:inherit}
+
+.filtros{padding:8px 0;display:flex;flex-direction:column;gap:8px}
+.filtros input{min-height:44px;padding:0 10px;border:1px solid #c9d1cc;border-radius:8px;font:inherit;width:100%;box-sizing:border-box}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 12px;border:1px solid #c9d1cc;border-radius:999px;background:#fff;font:inherit;cursor:pointer}
+.chip.on{background:#193344;color:#fff;border-color:#193344}
+.aviso-seg{margin:0;padding:8px 10px;border-radius:8px;background:#fff3e0;color:#7a4300;font-weight:600}
+.linea3{display:flex;gap:8px;flex-wrap:wrap;font-size:.8rem;margin-top:4px}
+.linea3 .etapa{color:#52636A}
+.linea3 .seg{color:#7a4300;font-weight:600}
+.gestion{display:flex;gap:12px;flex-wrap:wrap;align-items:center;flex:1 1 100%}
+.gestion label{display:flex;gap:6px;align-items:center;font-size:.85rem;color:#52636A}
+.gestion select{min-height:44px;padding:0 8px;border:1px solid #c9d1cc;border-radius:8px;font:inherit}
+.seg-info{font-size:.85rem;color:#7a4300}

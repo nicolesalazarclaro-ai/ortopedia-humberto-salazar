@@ -40,6 +40,9 @@ function leerJson(req, max = 16 * 1024) {
   });
 }
 
+const ETAPAS = ['nuevo', 'cotizando', 'esperando_pago', 'cerrado'];
+const DIA_MS = 24 * 3600 * 1000;
+
 function resumen(id, c, ahora) {
   const ult = c.mensajes?.length ? c.mensajes[c.mensajes.length - 1] : null;
   const ultCliente = [...(c.mensajes || [])].reverse().find((m) => m.de === 'cliente');
@@ -55,6 +58,11 @@ function resumen(id, c, ahora) {
     ultimo: ult ? { de: ult.de, texto: ult.texto.slice(0, 120), ts: ult.ts } : null,
     actividad: c.ultimo,
     ventanaAbierta: Boolean(ultCliente && ahora - ultCliente.ts < VENTANA_24H),
+    etapa: ETAPAS.includes(c.etapa) ? c.etapa : 'nuevo',
+    seguimiento: c.seguimiento || 0,
+    seguimientoVencido: Boolean(c.seguimiento && c.seguimiento <= ahora && c.etapa !== 'cerrado'),
+    // El equipo escribió el último mensaje y el cliente no ha respondido en más de 24 h.
+    sinRespuesta: Boolean(ult && ult.de === 'equipo' && ahora - ult.ts > DIA_MS && c.etapa !== 'cerrado'),
     nombre: c.nombre || '',
     nota: c.nota || '',
     numeroParcial: c.numero ? `+${String(c.numero).slice(0, 3)} … ${String(c.numero).slice(-4)}` : '',
@@ -114,11 +122,26 @@ export function crearPanel({ cfg, almacen, wa, log = console.log, ahora = () => 
       try {
         if (req.method === 'GET' && url.pathname === '/panel/api/conversaciones') {
           const t = ahora();
-          const lista = almacen.listar()
+          const q = (url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 100);
+          const qDigitos = q.replace(/\D/g, '');
+          const fEtapa = url.searchParams.get('etapa') || '';
+          const fSeg = url.searchParams.get('seguimiento') === '1';
+          const todas = almacen.listar()
             .filter(({ c }) => c.estado === 'derivado' || (c.mensajes && c.mensajes.length))
-            .map(({ id, c }) => resumen(id, c, t))
-            .sort((a, b) => (b.porAtender - a.porAtender) || (b.noLeido - a.noLeido) || (b.actividad - a.actividad));
-          json(200, { conversaciones: lista, sinLeer: lista.filter((x) => x.porAtender).length, retencionDias: Math.round(cfg.horasRetencion / 24) });
+            .map(({ id, c }) => ({ c, r: resumen(id, c, t) }));
+          const lista = todas
+            .filter(({ c, r }) => {
+              if (fEtapa && r.etapa !== fEtapa) return false;
+              if (fSeg && !r.seguimientoVencido) return false;
+              if (!q) return true;
+              if (String(c.nombre || '').toLowerCase().includes(q) || String(c.nota || '').toLowerCase().includes(q)) return true;
+              if (qDigitos.length >= 3 && String(c.numero || '').includes(qDigitos)) return true;
+              return (c.mensajes || []).some((m) => m.texto.toLowerCase().includes(q));
+            })
+            .map(({ r }) => r)
+            .sort((a, b) => (b.porAtender - a.porAtender) || (b.seguimientoVencido - a.seguimientoVencido) || (b.noLeido - a.noLeido) || (b.actividad - a.actividad));
+          const vencidos = todas.filter(({ r }) => r.seguimientoVencido).length;
+          json(200, { conversaciones: lista, sinLeer: todas.filter(({ r }) => r.porAtender).length, seguimientosVencidos: vencidos, retencionDias: Math.round(cfg.horasRetencion / 24) });
           return true;
         }
         const m = url.pathname.match(/^\/panel\/api\/conversacion\/([0-9a-f]{16})$/);
@@ -169,6 +192,30 @@ export function crearPanel({ cfg, almacen, wa, log = console.log, ahora = () => 
             c.nota = String(cuerpo.nota || '').trim().slice(0, 500);
             almacen.guardar();
             json(200, { ok: true, nombre: c.nombre, nota: c.nota });
+            return true;
+          }
+          if (url.pathname === '/panel/api/etapa') {
+            if (!ETAPAS.includes(cuerpo.etapa)) { json(400, { error: 'Etapa no válida' }); return true; }
+            c.etapa = cuerpo.etapa;
+            almacen.guardar();
+            json(200, { ok: true, etapa: c.etapa });
+            return true;
+          }
+          if (url.pathname === '/panel/api/seguimiento') {
+            const dias = Number(cuerpo.dias);
+            if (!Number.isFinite(dias) || dias < 0 || dias > 365) { json(400, { error: 'Plazo no válido' }); return true; }
+            c.seguimiento = dias === 0 ? 0 : ahora() + dias * DIA_MS;
+            almacen.guardar();
+            json(200, { ok: true, seguimiento: c.seguimiento });
+            return true;
+          }
+          if (url.pathname === '/panel/api/pasar') {
+            // Traspaso con un clic: el asistente deja de responder y la conversación queda tomada por el equipo.
+            if (c.estado !== 'activo') { json(409, { error: 'Solo se puede pasar una conversación que está con el asistente' }); return true; }
+            c.estado = 'derivado'; c.historial = []; c.tomada = true; c.noLeido = false;
+            c.motivo = 'otro'; c.resumen = 'Un profesional tomó la conversación desde el panel.'; c.derivadaEn = ahora(); c.avisado = true;
+            almacen.guardar();
+            json(200, { ok: true });
             return true;
           }
           if (url.pathname === '/panel/api/leida') {
