@@ -67,3 +67,7 @@ textarea{flex:1;font:inherit;padding:10px;border-radius:10px;border:1px solid va
 
 .punto{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--rojo);margin-left:6px;vertical-align:middle}
 .cabecera-chat .acciones .tomar{background:var(--verde);color:#fff;border:0}
+
+.nombre-cliente{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1 1 100%}
+.nombre-cliente label{font-size:.8rem;color:#52636A}
+.nombre-cliente input{flex:1 1 160px;min-height:44px;padding:0 10px;border:1px solid #c9d1cc;border-radius:8px;font:inherit}

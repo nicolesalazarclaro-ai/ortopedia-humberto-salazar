@@ -46,7 +46,7 @@ function pintarLista(datos) {
     b.type = 'button';
     b.className = 'item' + (c.porAtender ? ' alerta' : '') + (c.tomada ? ' tomada' : '') + (c.id === estado.abierta ? ' activa' : '');
     const l1 = document.createElement('div'); l1.className = 'linea1';
-    const nombre = document.createElement('span'); nombre.textContent = c.numeroParcial || 'Cliente';
+    const nombre = document.createElement('span'); nombre.textContent = c.nombre || c.numeroParcial || 'Cliente';
     const et = document.createElement('span'); et.className = 'etiqueta' + etiquetaClase(c);
     et.textContent = etiquetaTexto(c);
     if (c.tomada && c.noLeido) { const p = document.createElement('span'); p.className = 'punto'; p.title = 'Mensaje nuevo del cliente'; et.append(p); }
@@ -78,10 +78,11 @@ async function abrir(id) {
 async function refrescarChat(forzar) {
   try {
     const c = await api(`/panel/api/conversacion/${estado.abierta}`);
-    const huella = JSON.stringify([c.mensajes.length, c.noLeido, c.ventanaAbierta, c.estado, c.tomada]);
+    const huella = JSON.stringify([c.mensajes.length, c.noLeido, c.ventanaAbierta, c.estado, c.tomada, c.nombre, c.nota]);
     if (!forzar && huella === estado.ultimoCuerpo) return;
     estado.ultimoCuerpo = huella;
-    $('chat-numero').textContent = c.numero || 'Cliente';
+    $('chat-numero').textContent = c.nombre ? `${c.nombre} · ${c.numero}` : (c.numero || 'Cliente');
+    if (forzar || document.activeElement !== $('in-nombre') && document.activeElement !== $('in-nota')) { $('in-nombre').value = c.nombre || ''; $('in-nota').value = c.nota || ''; }
     const et = $('chat-estado');
     et.textContent = etiquetaTexto(c);
     et.className = 'etiqueta' + etiquetaClase(c);
@@ -123,6 +124,13 @@ $('form').addEventListener('submit', async (ev) => {
 $('btn-tomar').addEventListener('click', async () => {
   if (!estado.abierta) return;
   try { await api('/panel/api/tomar', { id: estado.abierta, tomada: !estado.tomadaActual }); await refrescarChat(true); refrescarLista(); }
+  catch (e) { $('error').textContent = e.message; $('error').hidden = false; }
+});
+
+$('form-nombre').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (!estado.abierta) return;
+  try { await api('/panel/api/nombre', { id: estado.abierta, nombre: $('in-nombre').value, nota: $('in-nota').value }); await refrescarChat(true); refrescarLista(); }
   catch (e) { $('error').textContent = e.message; $('error').hidden = false; }
 });
 
