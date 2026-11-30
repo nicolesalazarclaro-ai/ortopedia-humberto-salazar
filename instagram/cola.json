@@ -51,7 +51,7 @@
     },
     {
       "id": "borrador-003-plantillas",
-      "estado": "borrador",
+      "estado": "aprobada",
       "tipo": "IMAGEN",
       "gancho": "Caminas miles de pasos al día. ¿Tus pies tienen el apoyo que necesitan?",
       "titulo": "Plantillas y calzado ortopédico a medida",
@@ -63,16 +63,15 @@
         "OrtopediaChile"
       ],
       "imagenes": [
-        "https://assets-cdn.moda.app/mcp-exports/009a88e7-58d0-45f5-97ff-515194e3bf1a/vcrdt-9409a78df1654c311829546055eb1e3b/jpeg-r1-f0-w1-p3.jpeg?Expires=1827384354&KeyName=mpwa&Signature=vLnZ4idPWcqICEYBEXSL5RD89Sk"
+        "https://export-download.canva.com/4-w0U/DAHcWn4-w0U/-1/0/0001-80462649611180223.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAQYCGKMUH7IWBH45X%2F20261129%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261129T131617Z&X-Amz-Expires=51268&X-Amz-Signature=f8102bfa43a08237f7855d88936c2b1ce5821190bc2de2758adbbdf487e7cb03&X-Amz-SignedHeaders=host%3Bx-amz-expected-bucket-owner&response-expires=Mon%2C%2030%20Nov%202026%2003%3A30%3A45%20GMT"
       ],
       "imagen_real": false,
       "imagen_ilustrativa": true,
       "idea_visual": "Carrusel o collage con fotos reales de cada producto (pendiente de fotos).",
-      "fecha_programada": "2026-11-30 12:30",
+      "fecha_programada": "2026-11-29 23:20",
       "aprobada_por": "Nicole",
-      "aprobada_en": "2026-11-28 03:16",
-      "aprobada_texto": "Caminas miles de pasos al día. ¿Tus pies tienen el apoyo que necesitan?\n\nPlantillas y calzado ortopédico a medida\n\nCada pie es distinto, y el apoyo que da una plantilla o un calzado depende de que se adapte al tuyo.\n\nUn producto de talla estándar se hace para un promedio. Uno a medida se adapta a ti y acompaña tu forma de caminar.\n\nFabricamos plantillas y calzado ortopédico a medida, siguiendo la indicación de tu profesional de la salud, con + de 40 años de experiencia.\n\n👉 Escríbenos por WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.\n\nEsta publicación es informativa y no reemplaza la evaluación de un profesional de la salud.\n\n#PlantillasOrtopedicas #CalzadoOrtopedico #Bienestar #OrtopediaChile",
-      "nota": "En pausa: la imagen trae marca de agua de Moda. Reaprobar con imagen limpia y la misma fecha."
+      "aprobada_en": "2026-11-29 23:21",
+      "aprobada_texto": "Caminas miles de pasos al día. ¿Tus pies tienen el apoyo que necesitan?\n\nPlantillas y calzado ortopédico a medida\n\nCada pie es distinto, y el apoyo que da una plantilla o un calzado depende de que se adapte al tuyo.\n\nUn producto de talla estándar se hace para un promedio. Uno a medida se adapta a ti y acompaña tu forma de caminar.\n\nFabricamos plantillas y calzado ortopédico a medida, siguiendo la indicación de tu profesional de la salud, con + de 40 años de experiencia.\n\n👉 Escríbenos por WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.\n\nEsta publicación es informativa y no reemplaza la evaluación de un profesional de la salud.\n\n#PlantillasOrtopedicas #CalzadoOrtopedico #Bienestar #OrtopediaChile"
     },
     {
       "id": "borrador-004-como-cotizar",
