@@ -1,6 +1,6 @@
 # Producción audiovisual con Higgsfield AI
 
-Estado: plan de integración. El conector de Higgsfield aún no está conectado en este proyecto (verificado el 30-nov-2026). Nada de esto genera contenido de pago hasta que Nicole apruebe un presupuesto mensual.
+Estado: conector conectado y verificado el 30-nov-2026 (ver sección 8). Nada de esto genera contenido de pago hasta que Nicole apruebe un presupuesto mensual.
 
 ## 1. Principio: un solo agente de Instagram
 No se crea otro agente. El agente de Instagram existente (cola `instagram/cola.json`, `instagram/publicador.py`, workflow `.github/workflows/instagram.yml`) gana una capacidad nueva: producir video con Higgsfield y publicarlo por la misma API oficial y el mismo flujo de aprobación. Las reglas de contenido y salud de `CLAUDE.md` y de `docs/instagram-publicacion.md` se aplican igual a video.
@@ -60,8 +60,11 @@ Hoy el publicador solo maneja `tipo: IMAGEN`. Falta, con aprobación de Nicole:
 - Evitar duplicar configuración: mismo workflow, mismos secretos, misma cola.
 Limitación conocida: el entorno en la nube bloquea `graph.facebook.com` y las descargas de archivos; el publicador corre en GitHub Actions, que sí tiene salida.
 
-## 8. Verificación de la conexión (pendiente)
-Cuando aparezca el conector de Higgsfield: confirmar que conecta, qué plan y créditos muestra, qué modelos y costos por generación expone, si permite exportar con una URL pública estable, y registrar el resultado en `ESTADO-ACTUAL.md`. No se generará nada para probar.
+## 8. Conexión con Higgsfield (verificada el 30-nov-2026)
+- Servidor: `https://mcp.higgsfield.ai/mcp`, agregado por Nicole como conector personalizado.
+- Plan Ultra, 10 créditos disponibles al momento de la verificación, un solo espacio de trabajo privado (id `3959025a-523a-47e9-a1db-75f646b06196`, Nicole como propietaria).
+- Se verificó solo con consultas de cuenta y saldo, sin generar nada. La consulta la hizo la sesión del coordinador; la sesión del agente de Instagram aún no tiene cargadas las herramientas de Higgsfield, así que las estimaciones de costo se piden al coordinador (modelo y duración) y la generación real espera a que haya presupuesto y herramientas cargadas.
+- Pendiente de verificar: costo por modelo y duración, si el archivo exportado tiene una URL pública estable, y formatos de salida.
 
 ## 9. Decisiones que necesita de Nicole
 1. Conectar el conector de Higgsfield.
