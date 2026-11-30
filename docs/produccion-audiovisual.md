@@ -72,3 +72,29 @@ Limitación conocida: el entorno en la nube bloquea `graph.facebook.com` y las d
 3. Dónde se guardan los archivos (almacenamiento de Higgsfield o carpeta de Drive).
 4. Fotos y videos reales del taller (la mejor materia prima para animar).
 5. Aprobar la extensión del publicador para Reels e historias.
+
+## 10. Skills oficiales de Higgsfield (revisadas el 30-nov-2026, sin instalar)
+Fuente: `github.com/higgsfield-ai/skills` (licencia MIT, versión 0.14.0). Se revisó el código del instalador sin ejecutarlo.
+
+**Qué son.** Nueve skills que guían a un agente para manejar la CLI `higgsfield`. No usan el conector MCP que ya está conectado: necesitan la CLI instalada y una sesión iniciada con `higgsfield auth login` (abre el navegador; la hace Nicole).
+
+| Skill | Para qué sirve en nuestro agente |
+|---|---|
+| `higgsfield-generate` | Imagen, video y audio con más de 30 modelos, más Marketing Studio (anuncios de marca) y Virality Predictor. Es la skill central. |
+| `higgsfield-product-photoshoot` | Fotografía de producto de calidad de marca. Solo con fotos reales del producto como entrada. |
+| `higgsfield-faceless-video` | Videos narrados y explicativos sin rostro (contenido educativo). |
+| `higgsfield-brandkit` | Identidad visual y brandbook. Ya tenemos identidad V5.1; solo para contrastar, no para reemplazar. |
+| `higgsfield-soul-id` | Entrena un personaje con rostro reutilizable. No se usa: no se simulan personas ni clientes. |
+| `higgsfield-marketplace-cards`, `higgsfield-websites`, `higgsfield-youtube-thumbnail`, `higgsfield-video-explainer` | Fuera del alcance actual. |
+
+**Qué hace el instalador (`./setup`).** Instala la CLI con `curl … | sh` si falta, verifica la sesión y enlaza las skills dentro de `~/.claude/skills`. No toca hooks, configuración ni memoria del agente.
+
+**Compatibilidad con Windows.** Las guías del paquete no mencionan Windows y `setup` es un script bash. La CLI documenta una sola vía multiplataforma: `npm install -g @higgsfield/cli`. Falta confirmar que funcione en el equipo de Nicole.
+
+**Estado.** No instalado. El equipo de Nicole no estaba conectado a esta sesión y en la nube la instalación se perdería al cerrarse y no podría iniciar sesión en el navegador. Para instalar sin repetir configuración: CLI con npm, login hecho por Nicole y skills en su carpeta de skills de Claude. Se omite la prueba de generación que sugiere la guía (`generate create z_image`), porque gasta créditos.
+
+**Reglas de uso en el agente de Instagram.**
+- Selección de skill y modelo: Marketing Studio para anuncios, `higgsfield-generate` para reels y animación de fotos reales, `higgsfield-faceless-video` para educativo, `higgsfield-product-photoshoot` para fotos de producto reales.
+- Antes de cada generación: estimar el costo, anotar el saldo y pedir autorización de Nicole mientras no haya presupuesto mensual.
+- Virality Predictor se usa para puntuar borradores antes de gastar créditos en producción, si su consumo es gratis o está dentro del presupuesto (por confirmar).
+- Todo contenido generado con IA va rotulado como ilustrativo y respeta las reglas de salud de `CLAUDE.md`.
