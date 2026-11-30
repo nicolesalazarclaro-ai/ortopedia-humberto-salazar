@@ -39,6 +39,36 @@ class Validacion(unittest.TestCase):
         self.assertEqual(pb.validar_pieza(pieza(imagen_real=False, imagen_ilustrativa=True,
                                                 texto="Imagen ilustrativa. Cuerpo")), [])
 
+    def test_reels_valido(self):
+        p = pieza(tipo="REELS", imagenes=[], video_url="https://x.cl/v.mp4?firma=1")
+        self.assertEqual(pb.validar_pieza(p), [])
+
+    def test_reels_exige_video_y_no_imagenes(self):
+        self.assertTrue(pb.validar_pieza(pieza(tipo="REELS")))
+        self.assertTrue(pb.validar_pieza(pieza(tipo="REELS", video_url="https://x.cl/v.mp4")))
+        self.assertTrue(pb.validar_pieza(pieza(tipo="REELS", imagenes=[], video_url="https://x.cl/v.avi")))
+        self.assertTrue(pb.validar_pieza(pieza(tipo="REELS", imagenes=[], video_url="http://x.cl/v.mp4")))
+
+    def test_video_ilustrativo_rotulado(self):
+        p = pieza(tipo="REELS", imagenes=[], video_url="https://x.cl/v.mp4",
+                  imagen_real=False, imagen_ilustrativa=True)
+        self.assertTrue(pb.validar_pieza(p))
+        p["texto"] = "Video ilustrativo. Cuerpo"
+        self.assertEqual(pb.validar_pieza(p), [])
+
+    def test_historia_con_imagen_o_video(self):
+        self.assertEqual(pb.validar_pieza(pieza(tipo="HISTORIA", texto="")), [])
+        self.assertEqual(pb.validar_pieza(pieza(tipo="HISTORIA", texto="", imagenes=[],
+                                                video_url="https://x.cl/v.mov")), [])
+        self.assertTrue(pb.validar_pieza(pieza(tipo="HISTORIA", texto="", video_url="https://x.cl/v.mp4")))
+        self.assertTrue(pb.validar_pieza(pieza(tipo="HISTORIA", texto="", imagenes=[])))
+
+    def test_imagen_no_lleva_video(self):
+        self.assertTrue(pb.validar_pieza(pieza(video_url="https://x.cl/v.mp4")))
+
+    def test_tipo_desconocido(self):
+        self.assertTrue(pb.validar_pieza(pieza(tipo="TV")))
+
 
 class Flujo(unittest.TestCase):
     def setUp(self):
@@ -71,6 +101,36 @@ class Flujo(unittest.TestCase):
         self.assertEqual(n, 1)
         p = pb.cargar(self.ruta)["piezas"][0]
         self.assertEqual((p["estado"], p["media_id"]), ("publicada", "M1"))
+
+    def _publicar(self, **kw):
+        self._cola(**kw)
+        import os
+        os.environ.update(IG_ACCESS_TOKEN="x", IG_USER_ID="1")
+        creadas, estados = [], iter(["IN_PROGRESS", "IN_PROGRESS", "FINISHED"])
+        def falso(m, ruta, params, token):
+            if ruta.endswith("content_publishing_limit"): return {"data": [{"quota_usage": 0}]}
+            if ruta.endswith("/media"):
+                creadas.append(params)
+                return {"id": "C1"}
+            if ruta == "C1": return {"status_code": next(estados)}
+            return {"id": "M1"}
+        n = pb.ejecutar(self.ruta, True, falso, lambda: datetime(2027, 1, 1, tzinfo=pb.TZ_CHILE), lambda s: None)
+        return n, creadas
+
+    def test_publica_reels(self):
+        n, creadas = self._publicar(tipo="REELS", imagenes=[], video_url="https://x.cl/v.mp4")
+        self.assertEqual(n, 1)
+        self.assertEqual(creadas[0]["media_type"], "REELS")
+        self.assertEqual(creadas[0]["video_url"], "https://x.cl/v.mp4")
+        self.assertIn("Gancho", creadas[0]["caption"])
+        self.assertEqual(pb.cargar(self.ruta)["piezas"][0]["media_id"], "M1")
+
+    def test_publica_historia_sin_caption(self):
+        n, creadas = self._publicar(tipo="HISTORIA")
+        self.assertEqual(n, 1)
+        self.assertEqual(creadas[0]["media_type"], "STORIES")
+        self.assertEqual(creadas[0]["image_url"], "https://x.cl/a.jpg")
+        self.assertNotIn("caption", creadas[0])
 
     def test_registro_aparte_no_toca_la_cola(self):
         self._cola()

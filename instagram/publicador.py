@@ -35,6 +35,9 @@ COLA_POR_DEFECTO = Path(__file__).with_name("cola.json")
 MAX_CAPTION = 2200
 MAX_HASHTAGS = 30
 MAX_CARRUSEL = 10
+TIPOS = ("IMAGEN", "CARRUSEL", "REELS", "HISTORIA")
+INTENTOS_IMAGEN = 12   # 12 x 5 s = 1 min
+INTENTOS_VIDEO = 60    # 60 x 5 s = 5 min
 ESTADOS = {"borrador", "aprobada", "publicada", "error", "cancelada"}
 
 # Promesas de salud y afirmaciones que las reglas del proyecto prohíben.
@@ -79,26 +82,38 @@ def validar_pieza(p):
         errs.append(f"estado inválido {p.get('estado')!r}")
     if not p.get("id"):
         errs.append("falta id")
-    for campo in ("gancho", "texto"):
-        if not str(p.get(campo, "")).strip():
-            errs.append(f"falta {campo}")
     tipo = p.get("tipo", "IMAGEN")
     imgs = p.get("imagenes", [])
-    if tipo not in ("IMAGEN", "CARRUSEL"):
-        errs.append("tipo debe ser IMAGEN o CARRUSEL")
+    video = p.get("video_url")
+    if tipo not in TIPOS:
+        errs.append("tipo debe ser " + ", ".join(TIPOS))
+    for campo in ("gancho",) if tipo == "HISTORIA" else ("gancho", "texto"):
+        if not str(p.get(campo, "")).strip():
+            errs.append(f"falta {campo}")
     if tipo == "IMAGEN" and len(imgs) != 1:
         errs.append("una IMAGEN lleva exactamente 1 URL en 'imagenes'")
     if tipo == "CARRUSEL" and not 2 <= len(imgs) <= MAX_CARRUSEL:
         errs.append(f"un CARRUSEL lleva entre 2 y {MAX_CARRUSEL} imágenes")
+    if tipo in ("IMAGEN", "CARRUSEL") and video:
+        errs.append(f"un {tipo} no lleva video_url")
+    if tipo == "REELS" and (not video or imgs):
+        errs.append("un REELS lleva 'video_url' y ninguna imagen en 'imagenes'")
+    if tipo == "HISTORIA" and (bool(video) == bool(imgs) or len(imgs) > 1):
+        errs.append("una HISTORIA lleva 1 imagen en 'imagenes' o un 'video_url', no ambos")
     for u in imgs:
         if not u.startswith("https://"):
             errs.append(f"la imagen debe ser una URL pública https: {u}")
         elif not re.search(r"\.(jpe?g)(\?.*)?$", u, re.I):
             errs.append(f"Instagram solo acepta JPEG por API: {u}")
-    if imgs and not p.get("imagen_ilustrativa") and not p.get("imagen_real"):
-        errs.append("indique si la imagen es real (imagen_real) o ilustrativa (imagen_ilustrativa)")
+    if video:
+        if not video.startswith("https://"):
+            errs.append(f"el video debe ser una URL pública https: {video}")
+        elif not re.search(r"\.(mp4|mov)(\?.*)?$", video, re.I):
+            errs.append(f"Instagram solo acepta video MP4 o MOV por API: {video}")
+    if (imgs or video) and not p.get("imagen_ilustrativa") and not p.get("imagen_real"):
+        errs.append("indique si el material es real (imagen_real) o ilustrativo (imagen_ilustrativa)")
     if p.get("imagen_ilustrativa") and "ilustrativ" not in texto_final(p).lower():
-        errs.append("imagen ilustrativa: el texto debe rotularla ('Imagen ilustrativa')")
+        errs.append("material ilustrativo: el texto debe rotularlo ('Imagen ilustrativa' o 'Video ilustrativo')")
     tags = p.get("hashtags", [])
     if len(tags) > MAX_HASHTAGS:
         errs.append(f"máximo {MAX_HASHTAGS} hashtags")
@@ -160,15 +175,25 @@ def llamar(metodo, ruta, params, token):
 def publicar_en_instagram(p, ig_id, token, llamar=llamar, espera=lambda s: time.sleep(s)):
     """Crea contenedor(es), espera a que estén listos y publica. Devuelve el id del medio."""
     caption = texto_final(p)
-    if p.get("tipo", "IMAGEN") == "IMAGEN":
+    tipo = p.get("tipo", "IMAGEN")
+    video = p.get("video_url")
+    if tipo == "IMAGEN":
         cont = llamar("POST", f"{ig_id}/media",
                       {"image_url": p["imagenes"][0], "caption": caption}, token)["id"]
+    elif tipo == "REELS":
+        cont = llamar("POST", f"{ig_id}/media",
+                      {"media_type": "REELS", "video_url": video, "caption": caption,
+                       "share_to_feed": "true"}, token)["id"]
+    elif tipo == "HISTORIA":
+        medio = {"video_url": video} if video else {"image_url": p["imagenes"][0]}
+        cont = llamar("POST", f"{ig_id}/media", {"media_type": "STORIES", **medio}, token)["id"]
     else:
         hijos = [llamar("POST", f"{ig_id}/media",
                         {"image_url": u, "is_carousel_item": "true"}, token)["id"] for u in p["imagenes"]]
         cont = llamar("POST", f"{ig_id}/media",
                       {"media_type": "CAROUSEL", "children": ",".join(hijos), "caption": caption}, token)["id"]
-    for _ in range(12):
+    # El video tarda más en procesarse que una imagen.
+    for _ in range(INTENTOS_VIDEO if video else INTENTOS_IMAGEN):
         estado = llamar("GET", cont, {"fields": "status_code"}, token).get("status_code")
         if estado == "FINISHED":
             break

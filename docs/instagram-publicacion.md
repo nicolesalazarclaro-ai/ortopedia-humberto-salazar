@@ -48,3 +48,18 @@ Hoy se usan los enlaces públicos de las exportaciones de Moda, que vencen el **
 
 ## 4. Reglas de contenido que el script hace cumplir
 Sin promesas de curación ni cifras, testimonios o certificaciones inventados; sin fotos de pacientes; imágenes ilustrativas rotuladas; textos sobre el producto y no sobre la condición de salud de la persona; sin gasto en publicidad ni impulso de publicaciones.
+
+## 5. Reels e historias (agregado el 30-nov-2026)
+El publicador ahora acepta cuatro tipos en `instagram/cola.json`:
+
+| `tipo` | Qué lleva | Notas |
+|---|---|---|
+| `IMAGEN` | 1 URL JPEG en `imagenes` | Sin cambios. |
+| `CARRUSEL` | 2 a 10 URL JPEG en `imagenes` | Sin cambios. |
+| `REELS` | `video_url` (https, MP4 o MOV) y `imagenes` vacío | Lleva pie de foto y se comparte también en el feed. |
+| `HISTORIA` | 1 URL JPEG en `imagenes` o un `video_url`, no ambos | Instagram no muestra pie de foto en historias; `texto` es opcional. |
+
+- Las mismas reglas de siempre: aprobación sellada de Nicole, frases prohibidas, aviso de salud y rótulo "Video ilustrativo" si el video fue generado con IA (`imagen_ilustrativa: true`).
+- El video se procesa más lento: el publicador espera hasta 5 minutos antes de dar error.
+- La URL del video debe seguir siendo válida al momento de publicar. Los archivos se guardan en Drive (ver `docs/produccion-audiovisual.md`), no en Git.
+- Por ahora la publicación de video solo se ha probado con pruebas automáticas, no contra Instagram.
