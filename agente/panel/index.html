@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel de conversaciones</title>
+<link rel="stylesheet" href="/panel/estilo.css">
+</head>
+<body>
+<header class="barra">
+  <h1>Conversaciones <span id="contador" class="contador" hidden></span></h1>
+  <div class="acciones">
+    <button id="btn-avisos" class="secundario" type="button">Activar avisos</button>
+  </div>
+</header>
+<main class="vista" id="vista">
+  <section class="lista" id="lista" aria-label="Lista de conversaciones">
+    <p class="vacio" id="vacio">Aún no hay conversaciones.</p>
+    <ul id="items"></ul>
+    <p class="nota" id="nota-retencion"></p>
+  </section>
+  <section class="detalle" id="detalle" aria-live="polite" hidden>
+    <div class="cabecera-chat">
+      <button id="volver" class="secundario" type="button">← Volver</button>
+      <div class="datos">
+        <strong id="chat-numero"></strong>
+        <span id="chat-estado" class="etiqueta"></span>
+      </div>
+      <div class="acciones">
+        <a id="chat-wame" class="secundario enlace" target="_blank" rel="noopener noreferrer">Abrir en WhatsApp</a>
+        <button id="btn-borrar" class="peligro" type="button">Borrar</button>
+      </div>
+    </div>
+    <p id="chat-resumen" class="resumen"></p>
+    <div id="mensajes" class="mensajes"></div>
+    <p id="aviso-ventana" class="aviso" hidden>Pasaron más de 24 horas desde el último mensaje del cliente. WhatsApp solo permite responder cuando el cliente escribe de nuevo.</p>
+    <form id="form" class="enviar" autocomplete="off">
+      <textarea id="texto" rows="2" maxlength="4000" placeholder="Escribe tu respuesta…" required></textarea>
+      <button id="btn-enviar" type="submit">Enviar</button>
+    </form>
+    <p id="error" class="error" role="alert" hidden></p>
+  </section>
+</main>
+<script src="/panel/app.js" defer></script>
+</body>
+</html>

@@ -5,7 +5,7 @@ export const TEXTOS = {
     'Hola, soy el asistente de Ortopedia Humberto Salazar, empresa familiar con más de 40 años fabricando productos ortopédicos a medida.\n\n' +
     'Antes de seguir, un aviso de privacidad: para preparar tu cotización te pediré solo lo mínimo (producto de interés, para quién es, comuna y si cuentas con indicación médica). ' +
     'Un asistente de inteligencia artificial procesa tus mensajes y luego una persona del equipo continúa la conversación. ' +
-    'Usamos estos datos solo para cotizar; no los usamos para publicidad. Puedes escribir BORRAR en cualquier momento para eliminar tu conversación.\n\n' +
+    'Usamos estos datos solo para cotizar; no los usamos para publicidad. Guardamos tu conversación hasta 30 días después de tu último mensaje y luego se borra sola; puedes escribir BORRAR en cualquier momento para eliminarla antes.\n\n' +
     'Este chat no reemplaza la evaluación de un profesional de la salud.\n\n' +
     '¿Aceptas que usemos tus datos así? Responde SÍ para continuar o NO. También puedes escribir PERSONA para hablar con alguien del equipo.',
   recordatorioConsentimiento:

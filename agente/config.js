@@ -23,7 +23,13 @@ export function cargarConfig(env = process.env) {
     // Límites para controlar costo y abuso
     maxMensajesPorHora: Number(env.MAX_MENSAJES_POR_HORA || 30),
     maxTurnosHistorial: Number(env.MAX_TURNOS_HISTORIAL || 12),
-    horasRetencion: Number(env.HORAS_RETENCION || 24),
+    // Las conversaciones se conservan 30 días (720 h) sin actividad y luego se borran solas.
+    horasRetencion: Number(env.HORAS_RETENCION || 720),
+    // Guardado cifrado en disco (volumen de Railway montado en DIRECTORIO_DATOS, por ejemplo /data).
+    directorioDatos: (env.DIRECTORIO_DATOS || '').trim(),
+    claveCifrado: limpiar(env.CLAVE_CIFRADO),
+    // Panel del equipo: contraseña de acceso. Sin ella el panel queda apagado.
+    panelClave: limpiar(env.PANEL_CLAVE),
     // Si es "1", el agente no llama a WhatsApp ni a Claude (modo simulación para pruebas locales)
     simulacion: env.SIMULACION === '1',
   };

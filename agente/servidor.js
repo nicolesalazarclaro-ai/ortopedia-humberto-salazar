@@ -7,6 +7,8 @@ import { crearAlmacen } from './almacen.js';
 import { crearWhatsApp } from './whatsapp.js';
 import { crearClaude } from './claude.js';
 import { crearAgente } from './conversacion.js';
+import { crearPanel } from './panel.js';
+import { claveValida } from './persistencia.js';
 
 const MAX_CUERPO = 256 * 1024;
 const PRIVACIDAD = readFileSync(new URL('./privacidad.html', import.meta.url));
@@ -34,9 +36,10 @@ function leerCuerpo(req) {
   });
 }
 
-export function crearServidor({ cfg, agente }) {
+export function crearServidor({ cfg, agente, panel }) {
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    if (panel && (await panel(req, res, url))) return;
     const responder = (codigo, texto = '') => { res.writeHead(codigo, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end(texto); };
 
     if (req.method === 'GET' && url.pathname === '/salud') return responder(200, 'ok');
@@ -78,7 +81,21 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const cfg = cargarConfig();
   const faltan = validarConfig(cfg);
   if (faltan.length) console.warn('Aviso: faltan variables de entorno:', faltan.join(', '));
-  const almacen = crearAlmacen({ horasRetencion: cfg.horasRetencion });
-  const agente = crearAgente({ cfg, almacen, wa: crearWhatsApp(cfg), claude: crearClaude(cfg) });
-  crearServidor({ cfg, agente }).listen(cfg.puerto, () => console.log(`Webhook escuchando en el puerto ${cfg.puerto}`));
+  let archivo = '';
+  if (cfg.directorioDatos) {
+    if (!claveValida(cfg.claveCifrado)) {
+      console.error('CLAVE_CIFRADO debe tener 64 caracteres hexadecimales: no se guardarán conversaciones en disco.');
+    } else {
+      archivo = `${cfg.directorioDatos.replace(/\/$/, '')}/conversaciones.cifrado.json`;
+    }
+  } else {
+    console.warn('Sin DIRECTORIO_DATOS: las conversaciones viven solo en memoria y se pierden al reiniciar.');
+  }
+  const almacen = crearAlmacen({ horasRetencion: cfg.horasRetencion, archivo, clave: archivo ? cfg.claveCifrado : '' });
+  const wa = crearWhatsApp(cfg);
+  const agente = crearAgente({ cfg, almacen, wa, claude: crearClaude(cfg) });
+  const panel = crearPanel({ cfg, almacen, wa });
+  if (!cfg.panelClave) console.warn('Sin PANEL_CLAVE: el panel del equipo está apagado.');
+  for (const senal of ['SIGTERM', 'SIGINT']) process.on(senal, () => { almacen.vaciar(); process.exit(0); });
+  crearServidor({ cfg, agente, panel }).listen(cfg.puerto, () => console.log(`Webhook escuchando en el puerto ${cfg.puerto}`));
 }
