@@ -21,6 +21,7 @@ Son gratis y fijas (no entienden lo que escribe la persona). No son parte de est
 - Ruta `/panel`, protegida con contraseña (variable `PANEL_CLAVE`; sin ella el panel queda apagado). Bloquea tras 5 intentos fallidos.
 - Muestra las conversaciones, destaca con una **alerta** las derivadas a una persona (contador, título de la pestaña, sonido y aviso del navegador si se activan) y deja **responder por el mismo número oficial**. Mientras el equipo atiende, el asistente calla.
 - WhatsApp solo permite responder en texto libre dentro de las 24 h posteriores al último mensaje del cliente. Si pasó más tiempo, el panel avisa y hay que esperar a que el cliente escriba de nuevo (o usar una plantilla aprobada por Meta, decisión aparte).
+- **Etapa 2:** botón de emoticonos, **envío de imágenes JPG/PNG y PDF** (hasta 5 MB; se suben a WhatsApp y no quedan guardados en nuestro servidor, en la conversación solo queda constancia del nombre) y **respuestas rápidas** editables (se guardan cifradas junto a las conversaciones). Recibir archivos del cliente queda para una etapa posterior porque implica guardar datos de salud.
 - No se guardan mensajes antes de que el cliente acepte el aviso de privacidad.
 
 ## Datos y privacidad (Ley 21.719)

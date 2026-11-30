@@ -35,13 +35,32 @@
     <p id="chat-resumen" class="resumen"></p>
     <div id="mensajes" class="mensajes"></div>
     <p id="aviso-ventana" class="aviso" hidden>Pasaron más de 24 horas desde el último mensaje del cliente. WhatsApp solo permite responder cuando el cliente escribe de nuevo.</p>
+    <div id="rapidas" class="rapidas" aria-label="Respuestas rápidas"></div>
+    <div id="emojis" class="emojis" hidden role="group" aria-label="Emoticonos"></div>
     <form id="form" class="enviar" autocomplete="off">
+      <button id="btn-emoji" class="icono secundario" type="button" aria-label="Emoticonos" title="Emoticonos">😊</button>
+      <button id="btn-archivo" class="icono secundario" type="button" aria-label="Adjuntar imagen o PDF" title="Adjuntar imagen (JPG, PNG) o PDF, hasta 5 MB">📎</button>
+      <input id="archivo" type="file" accept="image/jpeg,image/png,application/pdf" hidden>
       <textarea id="texto" rows="2" maxlength="4000" placeholder="Escribe tu respuesta…" required></textarea>
       <button id="btn-enviar" type="submit">Enviar</button>
     </form>
+    <p id="estado-envio" class="nota" role="status" hidden></p>
+    <button id="btn-editar-rapidas" class="enlace-simple" type="button">Editar respuestas rápidas</button>
     <p id="error" class="error" role="alert" hidden></p>
   </section>
 </main>
+<dialog id="dlg-rapidas" class="dialogo">
+  <form method="dialog" id="form-rapidas">
+    <h2>Respuestas rápidas</h2>
+    <p class="nota">Textos que tu equipo puede insertar con un clic. No incluyas precios ni plazos que no hayas confirmado.</p>
+    <div id="lista-rapidas"></div>
+    <div class="acciones">
+      <button id="btn-agregar-rapida" class="secundario" type="button">+ Agregar</button>
+      <button id="btn-cancelar-rapidas" class="secundario" type="button">Cancelar</button>
+      <button id="btn-guardar-rapidas" type="submit" value="guardar">Guardar</button>
+    </div>
+  </form>
+</dialog>
 <script src="/panel/app.js" defer></script>
 </body>
 </html>

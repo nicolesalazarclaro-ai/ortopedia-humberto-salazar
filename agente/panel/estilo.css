@@ -47,3 +47,18 @@ textarea{flex:1;font:inherit;padding:10px;border-radius:10px;border:1px solid va
   .vista:not(.con-chat) .detalle{display:none}
   #volver{display:inline-flex}
 }
+
+.icono{padding:0;width:44px;font-size:1.3rem;flex:none}
+.rapidas{display:flex;flex-wrap:wrap;gap:6px}
+.rapidas button{min-height:36px;padding:0 12px;font-size:.9rem;border-radius:999px}
+.emojis{display:flex;flex-wrap:wrap;gap:2px;padding:6px;background:var(--blanco);border:1px solid var(--linea);border-radius:12px}
+.emojis[hidden]{display:none}
+.emojis button{background:transparent;min-height:44px;width:44px;padding:0;font-size:1.4rem}
+.enlace-simple{background:none;color:var(--gris);text-decoration:underline;min-height:44px;justify-content:flex-start;padding:0;align-self:flex-start}
+.dialogo{border:1px solid var(--linea);border-radius:14px;max-width:560px;width:calc(100% - 32px);padding:16px;color:var(--tinta)}
+.dialogo::backdrop{background:rgba(25,51,68,.45)}
+.dialogo h2{font-family:Fraunces,Georgia,serif;margin:0 0 4px}
+.fila-rapida{display:grid;grid-template-columns:140px 1fr 44px;gap:6px;margin-bottom:8px}
+.fila-rapida input,.fila-rapida textarea{font:inherit;padding:8px;border:1px solid var(--linea);border-radius:8px;min-height:44px}
+.dialogo .acciones{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+@media (max-width:760px){.fila-rapida{grid-template-columns:1fr 44px}.fila-rapida textarea{grid-column:1 / 2}}

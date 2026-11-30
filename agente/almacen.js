@@ -11,6 +11,7 @@ export function hashCliente(numero, sal = '') {
 
 export function crearAlmacen({ horasRetencion = 720, ahora = () => Date.now(), archivo = '', clave = '', log = console.log } = {}) {
   const conversaciones = new Map(); // id -> {estado, historial, mensajes, ultimo, numero, noLeido, ...}
+  const ajustes = {}; // preferencias del equipo (respuestas rápidas), se guardan junto a las conversaciones
   const vistos = new Map(); // id mensaje -> ts
   const ventanas = new Map(); // id -> [ts]
   const ttl = horasRetencion * 3600 * 1000;
@@ -19,6 +20,7 @@ export function crearAlmacen({ horasRetencion = 720, ahora = () => Date.now(), a
 
   if (persistente) {
     const datos = leerArchivo(archivo, clave); // si la clave no sirve, falla a propósito: no se sobrescribe nada
+    if (datos?.ajustes) Object.assign(ajustes, datos.ajustes);
     if (datos?.conversaciones) for (const [k, v] of Object.entries(datos.conversaciones)) conversaciones.set(k, v);
     log(`almacén persistente: ${conversaciones.size} conversaciones cargadas`);
   }
@@ -39,7 +41,7 @@ export function crearAlmacen({ horasRetencion = 720, ahora = () => Date.now(), a
     temporizador = null;
     if (!persistente) return;
     try {
-      escribirArchivo(archivo, clave, { conversaciones: Object.fromEntries(conversaciones) });
+      escribirArchivo(archivo, clave, { conversaciones: Object.fromEntries(conversaciones), ajustes });
     } catch (e) {
       log(`no se pudo guardar el almacén: ${e.message}`);
     }
@@ -77,6 +79,8 @@ export function crearAlmacen({ horasRetencion = 720, ahora = () => Date.now(), a
       guardar();
     },
     guardar,
+    ajuste: (k) => ajustes[k],
+    fijarAjuste(k, v) { ajustes[k] = v; guardar(); },
     // Escribe de inmediato (apagado del servidor).
     vaciar() {
       if (temporizador) { clearTimeout(temporizador); }
