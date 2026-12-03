@@ -64,7 +64,8 @@ Limitación conocida: el entorno en la nube bloquea `graph.facebook.com` y las d
 - Servidor: `https://mcp.higgsfield.ai/mcp`, agregado por Nicole como conector personalizado.
 - Plan Ultra, 10 créditos disponibles al momento de la verificación, un solo espacio de trabajo privado (id `3959025a-523a-47e9-a1db-75f646b06196`, Nicole como propietaria).
 - Se verificó solo con consultas de cuenta y saldo, sin generar nada. La consulta la hizo la sesión del coordinador; la sesión del agente de Instagram aún no tiene cargadas las herramientas de Higgsfield, así que las estimaciones de costo se piden al coordinador (modelo y duración) y la generación real espera a que haya presupuesto y herramientas cargadas.
-- Pendiente de verificar: costo por modelo y duración, si el archivo exportado tiene una URL pública estable, y formatos de salida.
+- Verificado el 3-dic-2026 con las herramientas cargadas: modelos, costos y saldo (10 créditos, insuficiente para un clip de 8 s). Detalle en `docs/higgsfield-capacidades.md`.
+- Pendiente de verificar: si el archivo exportado tiene una URL pública estable, y formatos de salida.
 
 ## 9. Decisiones que necesita de Nicole
 1. Conectar el conector de Higgsfield.
@@ -73,7 +74,9 @@ Limitación conocida: el entorno en la nube bloquea `graph.facebook.com` y las d
 4. Fotos y videos reales del taller (la mejor materia prima para animar).
 5. Aprobar la extensión del publicador para Reels e historias.
 
-## 10. Skills oficiales de Higgsfield (revisadas el 30-nov-2026, sin instalar)
+## 10. Skills oficiales de Higgsfield (revisadas el 30-nov y el 3-dic-2026, sin instalar)
+> Actualización 3-dic-2026: decisión final de no instalarlas y usar solo el conector MCP; capacidades verificadas y costos en `docs/higgsfield-capacidades.md`; criterios de selección automática de modelos, cámara, luz y guion en `docs/direccion-creativa.md`.
+
 Fuente: `github.com/higgsfield-ai/skills` (licencia MIT, versión 0.14.0). Se revisó el código del instalador sin ejecutarlo.
 
 **Qué son.** Nueve skills que guían a un agente para manejar la CLI `higgsfield`. No usan el conector MCP que ya está conectado: necesitan la CLI instalada y una sesión iniciada con `higgsfield auth login` (abre el navegador; la hace Nicole).

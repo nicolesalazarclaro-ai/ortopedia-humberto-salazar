@@ -28,3 +28,7 @@ Actualizado: 28-nov-2026.
 - Falta (Nicole): saldo en la cuenta de la API de Claude; pasar Railway al plan Hobby (~US$5/mes) cuando termine la prueba; verificación del negocio y aprobación del nombre visible en Meta; revisión de abogado del aviso de privacidad (`agente/textos.js`) y de la política (`agente/privacidad.html`); definir `NUMERO_EQUIPO` para avisar derivaciones.
 - No probado contra Meta ni Claude reales (el entorno cloud bloquea graph.facebook.com). Nada desplegado ni gasto.
 - Nota: el hosting del agente podría servir también para el ejecutor de Instagram (hoy en GitHub Actions); decisión pendiente.
+
+## Higgsfield y agente de Instagram (3-dic-2026)
+- Capacidades del conector verificadas, skills oficiales revisadas y descartadas (exigen CLI e inicio de sesión aparte, no sirven en GitHub Actions). Ver `docs/higgsfield-capacidades.md` y la guía de selección automática en `docs/direccion-creativa.md`.
+- Saldo de Higgsfield: 10 créditos; un video de 8 s cuesta 20 a 56. No se generó nada. Falta (Nicole): créditos o tope mensual, y fotos o videos reales del taller.
