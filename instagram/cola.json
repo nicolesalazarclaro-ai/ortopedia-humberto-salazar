@@ -99,11 +99,11 @@
     },
     {
       "id": "serie-cine-01-corse",
-      "estado": "aprobada",
+      "estado": "borrador",
       "tipo": "IMAGEN",
-      "gancho": "Hecho a tu medida. No a una talla.",
+      "gancho": "Tu espalda no es una talla estándar. Tu corsé tampoco debería serlo.",
       "titulo": "",
-      "texto": "Un corsé se usa muchas horas, así que tiene que calzar en ti. Lo fabricamos a medida, siguiendo la indicación de tu médico, kinesiólogo o traumatólogo. +40 años de experiencia.\n\n👉 Pincha WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.",
+      "texto": "Un corsé se lleva muchas horas al día. Por eso importa tanto que calce en ti, y no al revés.\n\nEn nuestro taller familiar lo fabricamos a medida, siguiendo la indicación de tu médico, kinesiólogo o traumatólogo. Cada pieza se piensa para tu cuerpo, para que el uso diario sea más cómodo y lo puedas llevar como te lo indicaron.\n\nDetrás hay +40 años de experiencia y manos que conocen el oficio.\n\n👉 Pincha WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.",
       "hashtags": [
         "CorsesOrtopedicos",
         "OrtopediaChile",
@@ -116,18 +116,15 @@
       "imagen_real": false,
       "imagen_ilustrativa": true,
       "idea_visual": "Corsé ortopédico en claroscuro (Higgsfield)",
-      "fecha_programada": "2026-12-09 19:00",
-      "aprobada_por": "Nicole",
-      "aprobada_en": "2026-12-08 18:50",
-      "aprobada_texto": "Hecho a tu medida. No a una talla.\n\nUn corsé se usa muchas horas, así que tiene que calzar en ti. Lo fabricamos a medida, siguiendo la indicación de tu médico, kinesiólogo o traumatólogo. +40 años de experiencia.\n\n👉 Pincha WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.\n\nEsta publicación es informativa y no reemplaza la evaluación de un profesional de la salud.\n\n#CorsesOrtopedicos #OrtopediaChile #HechoAMedida #TallerFamiliar"
+      "fecha_programada": "2026-12-09 19:00"
     },
     {
       "id": "serie-cine-02-manos",
-      "estado": "aprobada",
+      "estado": "borrador",
       "tipo": "IMAGEN",
-      "gancho": "40 años moldeando a mano.",
+      "gancho": "Hay cosas que ninguna máquina reemplaza: unas manos con +40 años de oficio.",
       "titulo": "",
-      "texto": "Cada producto parte de una medida y de la indicación de tu profesional de la salud. Trabajo artesanal, +40 años de experiencia.\n\n👉 Pincha WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.",
+      "texto": "Cada producto que sale de nuestro taller parte de una medida y de la indicación de tu profesional de la salud. Después viene lo que no se improvisa: moldear, ajustar, coser y revisar a mano.\n\nUn taller familiar, con experiencia en el ámbito hospitalario, que fabrica para personas y no para tallas.\n\nAsí se hace lo que acompaña tu día a día.\n\n👉 Pincha WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.",
       "hashtags": [
         "Artesania",
         "OrtopediaChile",
@@ -140,18 +137,15 @@
       "imagen_real": false,
       "imagen_ilustrativa": true,
       "idea_visual": "Manos de artesano (Higgsfield)",
-      "fecha_programada": "2026-12-10 19:00",
-      "aprobada_por": "Nicole",
-      "aprobada_en": "2026-12-08 18:50",
-      "aprobada_texto": "40 años moldeando a mano.\n\nCada producto parte de una medida y de la indicación de tu profesional de la salud. Trabajo artesanal, +40 años de experiencia.\n\n👉 Pincha WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.\n\nEsta publicación es informativa y no reemplaza la evaluación de un profesional de la salud.\n\n#Artesania #OrtopediaChile #HechoAMano #TallerFamiliar"
+      "fecha_programada": "2026-12-10 19:00"
     },
     {
       "id": "serie-cine-03-plantillas",
-      "estado": "aprobada",
+      "estado": "borrador",
       "tipo": "IMAGEN",
-      "gancho": "Cada pisada es única.",
+      "gancho": "Tus pies hacen kilómetros por ti. ¿Lo que llevas debajo está pensado para ellos?",
       "titulo": "",
-      "texto": "Plantillas ortopédicas a medida, fabricadas según la indicación de tu profesional. +40 años de experiencia.\n\n👉 Pincha WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.",
+      "texto": "Cada pisada es distinta, y una plantilla estándar no sabe nada de la tuya.\n\nNuestras plantillas se fabrican a medida, siguiendo la indicación de tu profesional, para que se adapten a tu pie y a tu forma de caminar. Más comodidad en el uso diario, con el cuidado de un taller con +40 años de experiencia.\n\nAntes de pedir, consulta a tu profesional. Después, cuéntanos y las hacemos para ti.\n\n👉 Pincha WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.",
       "hashtags": [
         "Plantillas",
         "OrtopediaChile",
@@ -163,18 +157,15 @@
       "imagen_real": false,
       "imagen_ilustrativa": true,
       "idea_visual": "Plantillas en primer plano (Higgsfield)",
-      "fecha_programada": "2026-12-11 19:00",
-      "aprobada_por": "Nicole",
-      "aprobada_en": "2026-12-08 18:50",
-      "aprobada_texto": "Cada pisada es única.\n\nPlantillas ortopédicas a medida, fabricadas según la indicación de tu profesional. +40 años de experiencia.\n\n👉 Pincha WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.\n\nEsta publicación es informativa y no reemplaza la evaluación de un profesional de la salud.\n\n#Plantillas #OrtopediaChile #HechoAMedida"
+      "fecha_programada": "2026-12-11 19:00"
     },
     {
       "id": "serie-cine-04-taller",
-      "estado": "aprobada",
+      "estado": "borrador",
       "tipo": "IMAGEN",
-      "gancho": "Un taller familiar. +40 años de oficio.",
+      "gancho": "Detrás de cada pieza hay un taller, una familia y +40 años de oficio.",
       "titulo": "",
-      "texto": "Fundado por Humberto Salazar, con experiencia en el ámbito hospitalario. Fabricamos productos ortopédicos a medida.\n\n👉 Pincha WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa (no es nuestro taller).",
+      "texto": "Todo empezó con Humberto Salazar y su experiencia en el ámbito hospitalario. Hoy seguimos fabricando a medida, con la misma dedicación de siempre.\n\nNo somos una tienda de productos en serie: somos un taller donde cada trabajo se hace pensando en una persona concreta y en la indicación de su profesional de la salud.\n\nCuando algo se hace con oficio, se nota.\n\n👉 Pincha WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa (no es nuestro taller).",
       "hashtags": [
         "OrtopediaChile",
         "TallerFamiliar",
@@ -186,18 +177,15 @@
       "imagen_real": false,
       "imagen_ilustrativa": true,
       "idea_visual": "Taller al amanecer (Higgsfield)",
-      "fecha_programada": "2026-12-12 19:00",
-      "aprobada_por": "Nicole",
-      "aprobada_en": "2026-12-08 18:50",
-      "aprobada_texto": "Un taller familiar. +40 años de oficio.\n\nFundado por Humberto Salazar, con experiencia en el ámbito hospitalario. Fabricamos productos ortopédicos a medida.\n\n👉 Pincha WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa (no es nuestro taller).\n\nEsta publicación es informativa y no reemplaza la evaluación de un profesional de la salud.\n\n#OrtopediaChile #TallerFamiliar #HechoAMedida"
+      "fecha_programada": "2026-12-12 19:00"
     },
     {
       "id": "serie-cine-05-calzado",
-      "estado": "aprobada",
+      "estado": "borrador",
       "tipo": "IMAGEN",
-      "gancho": "Calzado pensado para tu paso.",
+      "gancho": "Caminar todo el día pide un calzado hecho para tu paso.",
       "titulo": "",
-      "texto": "Calzado ortopédico y a medida, siguiendo la indicación de tu profesional. +40 años de experiencia.\n\n👉 Pincha WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.",
+      "texto": "El calzado ortopédico y a medida se piensa desde tu pie, siguiendo la indicación de tu profesional de la salud. Horma, apoyo y ajuste trabajados con el cuidado de un taller con +40 años de experiencia.\n\nPorque cuando lo que usas se adapta a ti, el día a día se siente distinto.\n\nCuéntanos qué necesitas y lo conversamos.\n\n👉 Pincha WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.",
       "hashtags": [
         "CalzadoOrtopedico",
         "OrtopediaChile",
@@ -209,10 +197,7 @@
       "imagen_real": false,
       "imagen_ilustrativa": true,
       "idea_visual": "Calzado ortopédico en foco (Higgsfield)",
-      "fecha_programada": "2026-12-13 19:00",
-      "aprobada_por": "Nicole",
-      "aprobada_en": "2026-12-08 18:50",
-      "aprobada_texto": "Calzado pensado para tu paso.\n\nCalzado ortopédico y a medida, siguiendo la indicación de tu profesional. +40 años de experiencia.\n\n👉 Pincha WhatsApp y te atenderá un profesional.\n\nImagen ilustrativa.\n\nEsta publicación es informativa y no reemplaza la evaluación de un profesional de la salud.\n\n#CalzadoOrtopedico #OrtopediaChile #HechoAMedida"
+      "fecha_programada": "2026-12-13 19:00"
     }
   ]
 }
